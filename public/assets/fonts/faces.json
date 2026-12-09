@@ -1,0 +1,44 @@
+[
+  {
+    "family": "Plus Jakarta Sans",
+    "weight": "400",
+    "slug": "PlusJakartaSans-400.woff2",
+    "kb": 27
+  },
+  {
+    "family": "Plus Jakarta Sans",
+    "weight": "500",
+    "slug": "PlusJakartaSans-500.woff2",
+    "kb": 27
+  },
+  {
+    "family": "Plus Jakarta Sans",
+    "weight": "600",
+    "slug": "PlusJakartaSans-600.woff2",
+    "kb": 27
+  },
+  {
+    "family": "Plus Jakarta Sans",
+    "weight": "700",
+    "slug": "PlusJakartaSans-700.woff2",
+    "kb": 27
+  },
+  {
+    "family": "Sora",
+    "weight": "600",
+    "slug": "Sora-600.woff2",
+    "kb": 25
+  },
+  {
+    "family": "Sora",
+    "weight": "700",
+    "slug": "Sora-700.woff2",
+    "kb": 25
+  },
+  {
+    "family": "Sora",
+    "weight": "800",
+    "slug": "Sora-800.woff2",
+    "kb": 25
+  }
+]

@@ -42,6 +42,11 @@ function initTrial() {
   const alertBox = document.querySelector('#trial-alert');
   const emailInput = document.querySelector('#trial-email');
   const termsInput = document.querySelector('#trial-terms');
+
+  const prefill = new URLSearchParams(location.search).get('email');
+  if (prefill && emailInput && !emailInput.value) {
+    emailInput.value = prefill.trim();
+  }
   const submit = document.querySelector('#trial-submit');
   const success = document.querySelector('#trial-success');
   const emailOut = document.querySelector('#trial-email-out');
