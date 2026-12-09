@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#080512"/>
+      <stop offset="0.5" stop-color="#24102f"/>
+      <stop offset="1" stop-color="#3d1526"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b1224"/>
+      <stop offset="1" stop-color="#07050a"/>
+    </linearGradient>
+    <radialGradient id="pink" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff3d8b" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ff3d8b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orange" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff9a4f" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ff9a4f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blue" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#4f8bff" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#4f8bff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <radialGradient id="vig" cx="50%" cy="42%" r="78%">
+      <stop offset="0.42" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.75"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="600" height="900" fill="url(#sky)"/>
+
+  <g fill="#1a1024">
+    <rect x="-20" y="180" width="150" height="520"/>
+    <rect x="10" y="110" width="100" height="590"/>
+    <rect x="120" y="260" width="70" height="440"/>
+    <rect x="460" y="160" width="160" height="540"/>
+    <rect x="500" y="90" width="100" height="610"/>
+    <rect x="410" y="280" width="60" height="420"/>
+  </g>
+
+  <g opacity="0.85">
+    <rect x="22" y="140" width="54" height="10" rx="2" fill="#ff3d8b" filter="url(#soft)"/>
+    <rect x="22" y="170" width="34" height="8" rx="2" fill="#4f8bff" filter="url(#soft)"/>
+    <rect x="510" y="120" width="62" height="10" rx="2" fill="#ff9a4f" filter="url(#soft)"/>
+    <rect x="510" y="150" width="40" height="8" rx="2" fill="#ff3d8b" filter="url(#soft)"/>
+    <rect x="430" y="320" width="18" height="120" rx="3" fill="#4f8bff" opacity="0.75" filter="url(#soft)"/>
+    <rect x="132" y="300" width="16" height="100" rx="3" fill="#ff3d8b" opacity="0.65" filter="url(#soft)"/>
+  </g>
+
+  <ellipse cx="110" cy="470" rx="150" ry="160" fill="url(#pink)" filter="url(#blur)" opacity="0.45"/>
+  <ellipse cx="500" cy="520" rx="160" ry="180" fill="url(#orange)" filter="url(#blur)" opacity="0.4"/>
+  <ellipse cx="300" cy="700" rx="180" ry="120" fill="url(#blue)" filter="url(#blur)" opacity="0.3"/>
+
+  <g fill="#2a2136" opacity="0.6">
+    <rect x="150" y="380" width="40" height="320"/>
+    <rect x="220" y="430" width="30" height="270"/>
+    <rect x="360" y="410" width="36" height="290"/>
+    <rect x="410" y="460" width="26" height="240"/>
+  </g>
+
+  <path d="M0 900 L180 620 L420 620 L600 900 Z" fill="url(#road)"/>
+  <path d="M250 620 L350 620 L390 900 L210 900 Z" fill="#4a2a4a" opacity="0.3"/>
+  <path d="M210 760 L390 760 L410 790 L190 790 Z" fill="#ff9a4f" opacity="0.16"/>
+  <path d="M180 850 L420 850 L450 890 L150 890 Z" fill="#4f8bff" opacity="0.12"/>
+
+  <g stroke="#b9a7d8" stroke-width="1.2" opacity="0.3">
+    <path d="M60 200 l-16 120"/><path d="M140 160 l-18 140"/>
+    <path d="M230 120 l-16 130"/><path d="M330 100 l-14 120"/>
+    <path d="M430 140 l-16 140"/><path d="M520 180 l-14 120"/>
+    <path d="M100 430 l-12 100"/><path d="M500 440 l-14 110"/>
+  </g>
+
+  <g>
+    <rect x="250" y="300" width="100" height="420" fill="#0a0710" opacity="0.55"/>
+    <ellipse cx="300" cy="700" rx="80" ry="14" fill="#000" opacity="0.6"/>
+    <path d="M300 240 C270 240 250 260 250 290 C250 330 270 350 300 350 C330 350 350 330 350 290 C350 260 330 240 300 240 Z" fill="#06040a"/>
+    <path d="M250 350 C210 360 190 400 190 450 L410 450 C410 400 390 360 350 350 Z" fill="#06040a"/>
+    <path d="M200 450 L190 620 L250 620 L260 490 L340 490 L350 620 L410 620 L400 450 Z" fill="#06040a"/>
+    <path d="M190 450 L150 520 L170 530 L210 480 Z" fill="#06040a"/>
+    <path d="M410 450 L450 520 L430 530 L390 480 Z" fill="#06040a"/>
+  </g>
+
+  <g>
+    <ellipse cx="300" cy="650" rx="70" ry="20" fill="#0a0710" opacity="0.7" filter="url(#soft)"/>
+    <rect x="286" y="420" width="28" height="240" rx="10" fill="#08060c"/>
+    <path d="M300 640 L260 720 L280 730 L310 660 L320 730 L340 720 L310 640 Z" fill="#08060c"/>
+    <path d="M300 380 L250 350 L260 330 L300 350 L340 330 L350 350 Z" fill="#08060c"/>
+    <circle cx="300" cy="330" r="30" fill="#08060c"/>
+    <path d="M300 300 L270 280 L278 268 L300 284 L322 268 L330 280 Z" fill="#08060c"/>
+  </g>
+
+  <g fill="#ffd38a" opacity="0.9">
+    <ellipse cx="300" cy="650" rx="22" ry="60" fill="#ff9a4f" opacity="0.35" filter="url(#soft)"/>
+    <path d="M290 650 L310 650 L318 700 L300 720 L282 700 Z" fill="#ffd38a"/>
+  </g>
+
+  <rect width="600" height="900" fill="url(#vig)"/>
+</svg>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel - Prime Flix</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Painel interno da Prime Flix.">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>
+          Prime Flix
+          <small>painel</small>
+        </span>
+      </a>
+      <a class="btn btn-small btn-ghost" href="/">Voltar ao site</a>
+    </div>
+  </header>
+
+  <main class="container wizard-wrap admin-wrap">
+    <div class="wizard-head admin-head">
+      <div>
+        <p class="eyebrow">Interno</p>
+        <h1>Painel da loja.</h1>
+        <p>O ciclo inteiro em uma tela: pedidos do Pix, assinaturas, testes e saúde dos addons.</p>
+      </div>
+      <div class="admin-head-actions">
+        <button id="admin-refresh" class="btn btn-primary" type="button">Atualizar tudo</button>
+        <span id="admin-updated" class="hint"></span>
+      </div>
+    </div>
+
+    <div id="admin-alert" class="alert hidden" role="alert"></div>
+
+    <section class="admin-card admin-access">
+      <div class="admin-access-row">
+        <div class="field">
+          <label for="admin-token">Token de admin</label>
+          <input id="admin-token" class="input" type="password" placeholder="cole o ADMIN_TOKEN do .env" autocomplete="off">
+        </div>
+        <button id="admin-save" class="btn btn-ghost" type="button">Salvar no navegador</button>
+      </div>
+      <p class="hint">Fica salvo só nesta aba. Ao fechar o navegador, precisa colar de novo.</p>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <h2>Visão geral</h2>
+        <span class="hint">O retrato de agora</span>
+      </div>
+      <div id="stats-root" class="stat-grid" aria-live="polite">
+        <p class="muted">Cole o token e clique em Atualizar tudo.</p>
+      </div>
+      <div class="form-actions">
+        <button id="backup-db" class="btn btn-ghost" type="button">Baixar backup do banco</button>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <h2>Como o ciclo funciona</h2>
+        <span class="hint">O que o servidor faz sozinho</span>
+      </div>
+      <ol class="cycle">
+        <li class="cycle-step">
+          <span class="cycle-num">1</span>
+          <strong>Teste de 48h</strong>
+          <p>Conta e addons criados na hora. Se não virar plano pago, a conta é apagada e os addons removidos.</p>
+        </li>
+        <li class="cycle-step">
+          <span class="cycle-num">2</span>
+          <strong>Pix confirmado</strong>
+          <p>Você confirma em Pedidos Pix, ou o Mercado Pago confirma sozinho quando estiver ativo.</p>
+        </li>
+        <li class="cycle-step">
+          <span class="cycle-num">3</span>
+          <strong>Plano ativo</strong>
+          <p>O período entra na conta: 1 mês no Mensal, 12 meses no Anual. O acesso é liberado na hora.</p>
+        </li>
+        <li class="cycle-step">
+          <span class="cycle-num">4</span>
+          <strong>Venceu</strong>
+          <p>O acesso é suspenso e só os addons do site são removidos. A conta e o histórico continuam.</p>
+        </li>
+        <li class="cycle-step">
+          <span class="cycle-num">5</span>
+          <strong>Renovou</strong>
+          <p>O cliente usa o link pessoal, paga o Pix e o acesso volta somando o novo período.</p>
+        </li>
+      </ol>
+      <p class="hint">Rodando no servidor: limpeza a cada 60s e saúde dos addons a cada 5 min.</p>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <h2>Pedidos Pix</h2>
+        <span id="orders-summary" class="hint"></span>
+      </div>
+      <div id="orders-root" class="trials" aria-live="polite">
+        <p class="muted">Cole o token e clique em Atualizar tudo.</p>
+      </div>
+
+      <details class="admin-details">
+        <summary>Confirmar por ID manualmente</summary>
+        <p class="hint">Use se o pedido não aparecer na lista acima.</p>
+        <div class="field">
+          <label for="order-id">ID do pedido</label>
+          <input id="order-id" class="input" type="text" placeholder="00000000-0000-0000-0000-000000000000">
+        </div>
+        <div class="form-actions">
+          <button id="admin-confirm" class="btn btn-primary" type="button">Marcar como pago</button>
+        </div>
+      </details>
+
+      <details class="admin-details">
+        <summary>Histórico de pedidos</summary>
+        <div id="orders-history" class="trials">
+          <p class="muted">Carregando...</p>
+        </div>
+      </details>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <h2>Assinaturas</h2>
+        <span id="subs-summary" class="hint"></span>
+      </div>
+      <p class="hint">
+        Quem está ativo, quanto falta e quando renova. No vencimento, o site suspende
+        o acesso e remove só os addons instalados por ele. Renove aqui quando o Pix cair.
+      </p>
+      <div class="form-actions">
+        <button id="subs-refresh" class="btn btn-ghost" type="button">Atualizar assinaturas</button>
+      </div>
+      <div id="subs-root" class="trials"></div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <h2>Saúde dos addons</h2>
+        <span class="hint">Checagem a cada 5 min</span>
+      </div>
+      <p class="hint">
+        Vermelho só depois de duas falhas seguidas — uma oscilação isolada não conta.
+      </p>
+      <div class="form-actions">
+        <button id="health-refresh" class="btn btn-ghost" type="button">Verificar agora</button>
+      </div>
+      <div id="health-root" class="trials"></div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <h2>Testes grátis</h2>
+        <span class="hint">48 horas</span>
+      </div>
+      <p class="hint">
+        Quem está testando e quem já saiu. No vencimento, o site limpa os addons,
+        apaga a conta e derruba a sessão automaticamente.
+      </p>
+      <div class="form-actions">
+        <button id="trials-refresh" class="btn btn-ghost" type="button">Atualizar lista</button>
+      </div>
+      <div id="trials-root" class="trials"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Painel interno. Não compartilhe este link.</p>
+    </div>
+  </footer>
+
+  <script src="/assets/app.js" type="module"></script>
+</body>
+</html>

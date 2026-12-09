@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tutoriais - Prime Flix</title>
+  <meta name="description" content="Guias curtos para instalar e entrar no aplicativo no Android, iPhone, TV e computador.">
+  <meta name="theme-color" content="#07090d">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>
+          Prime Flix
+          <small>conta + preferências</small>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Navegação">
+        <a class="nav-link" href="/#como-funciona">Como funciona</a>
+        <a class="nav-link" href="/#catalogo">Catálogo</a>
+        <a class="nav-link" href="/#planos">Planos</a>
+        <a class="nav-link" href="/tutoriais">Tutoriais</a>
+        <a class="nav-link" href="/#duvidas">Dúvidas</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-small btn-primary" href="/#planos">Começar agora</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="container hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Tutoriais</p>
+        <h1>Do primeiro login ao play, <em>em qualquer tela</em>.</h1>
+        <p class="hero-lead">
+          Escolha o aparelho e siga o passo a passo com imagens. A conta é a mesma
+          em todos: e-mail e senha criados aqui no site. As preferências vão junto.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="/configurar">Configurar minha conta</a>
+          <a class="btn btn-ghost" href="/#planos">Ver planos</a>
+        </div>
+        <ul class="hero-badges">
+          <li class="hero-badge">Mesma conta em todos os aparelhos</li>
+          <li class="hero-badge">Passo a passo com imagens</li>
+        </ul>
+      </div>
+
+      <aside class="hero-card" aria-label="O que já vem pronto na conta">
+        <div class="mock-top">
+          <span class="mock-title">Prime Flix - seu acesso</span>
+          <span class="mock-version">PRONTO</span>
+        </div>
+        <div class="mock-screen">
+          <div class="mock-label">O que já vem com você</div>
+          <div class="mock-addon accent-conteudo">
+            <span class="dot"></span>
+            <span>
+              <strong>Qualidade</strong>
+              <small>4K, 1080p e 720p</small>
+            </span>
+            <span class="mock-check">OK</span>
+          </div>
+          <div class="mock-addon accent-fontes">
+            <span class="dot"></span>
+            <span>
+              <strong>Áudio</strong>
+              <small>dublado e legendado</small>
+            </span>
+            <span class="mock-check">OK</span>
+          </div>
+          <div class="mock-addon accent-canais">
+            <span class="dot"></span>
+            <span>
+              <strong>Catálogos</strong>
+              <small>suas escolhas, na tela inicial</small>
+            </span>
+            <span class="mock-check">OK</span>
+          </div>
+        </div>
+        <div class="mock-progress">
+          <div class="mock-bar"><span></span></div>
+          <span>Tudo aplicado na conta</span>
+        </div>
+      </aside>
+    </section>
+
+    <section class="container section" id="guias">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Passo a passo</p>
+          <h2>Escolha onde vai assistir.</h2>
+        </div>
+        <p>O login é o mesmo em todos os aparelhos. Você não precisa configurar nada de novo.</p>
+      </div>
+
+      <div class="device-tabs" role="tablist" aria-label="Escolha o aparelho">
+        <button class="device-tab is-active" id="tab-android" role="tab" aria-selected="true" aria-controls="guia-android" type="button">
+          Android
+        </button>
+        <button class="device-tab" id="tab-iphone" role="tab" aria-selected="false" aria-controls="guia-iphone" type="button">
+          iPhone
+        </button>
+        <button class="device-tab" id="tab-tv" role="tab" aria-selected="false" aria-controls="guia-tv" type="button">
+          TV
+        </button>
+        <button class="device-tab" id="tab-pc" role="tab" aria-selected="false" aria-controls="guia-pc" type="button">
+          Computador
+        </button>
+      </div>
+
+      <div class="device-panels">
+        <!-- ANDROID -->
+        <article class="device-panel" id="guia-android" role="tabpanel" aria-labelledby="tab-android">
+          <header class="guide-head">
+            <p class="eyebrow">Mini cursinho</p>
+            <h3>Celular ou tablet Android</h3>
+            <p>Do download ao play em 5 passos. Funciona em qualquer Android com Play Store.</p>
+          </header>
+
+          <div class="tutorial-step">
+            <div class="tutorial-step-copy">
+              <span class="step-num">1</span>
+              <h4>Instale pela Play Store</h4>
+              <p>
+                Abra a <strong>Play Store</strong>, busque por <strong>Stremio</strong>
+                e toque em <strong>Instalar</strong>. Evite APK de site aleatório:
+                a loja oficial já entrega a versão certa.
+              </p>
+            </div>
+            <figure class="tutorial-figure">
+              <img src="/assets/tutorials/android-play.svg" alt="Play Store no celular com a busca Stremio e o botão Instalar destacado" loading="lazy" width="640" height="520">
+            </figure>
+          </div>
+
+          <div class="tutorial-step is-reverse">
+            <div class="tutorial-step-copy">
+              <span class="step-num">2</span>
+              <h4>Entre com a conta do site</h4>
+              <p>
+                Abra o app e use o <strong>e-mail e a senha</strong> que apareceram
+                quando você criou a conta no Prime Flix. A senha aparece uma única
+                vez, então guarde antes de fechar a tela.
+              </p>
+            </div>
+            <figure class="tutorial-figure">
+              <img src="/assets/tutorials/android-login.svg" alt="Tela de login do aplicativo com os campos de e-mail e senha" loading="lazy" width="640" height="520">
+            </figure>
+          </div>
+
+          <div class="tutorial-step">
+            <div class="tutorial-step-copy">
+              <span class="step-num">3</span>
+              <h4>Escolha o filme e a fonte</h4>
+              <p>
+                Abra um filme ou episódio, espere a lista de fontes e toque na
+                primeira opção. O nome da qualidade aparece em cada linha:
+                <strong>4K</strong>, <strong>1080p</strong> ou <strong>720p</strong>,
+                dublado ou legendado.
+              </p>
+            </div>
+            <figure class="tutorial-figure">
+              <img src="/assets/tutorials/android-player.svg" alt="Lista de fontes 4K, 1080p e 720p com dublado e legendado dentro do app" loading="lazy" width="640" height="520">
+            </figure>
+          </div>
+
+          <div class="tutorial-step is-reverse">
+            <div class="tutorial-step-copy">
+              <span class="step-num">4</span>
+              <h4>Ajuste áudio e legenda no player</h4>
+              <p>
+                Com o vídeo rodando, toque na tela e procure o ícone de
+                <strong>legendas</strong> para escolher português, ou o de
+                <strong>áudio</strong> para trocar entre dublado e legendado.
+                A preferência fica salva.
+              </p>
+            </div>
+            <div class="tutorial-tip">
+              <strong>Não achou a opção?</strong>
+              <p>
+                O player mostra os controles ao tocar no centro da tela. Se a
+                legenda não aparecer, volte e escolha uma fonte marcada como
+                “legendado”.
+              </p>
+            </div>
+          </div>
+
+          <div class="tutorial-step">
+            <div class="tutorial-step-copy">
+              <span class="step-num">5</span>
+              <h4>Travou? Troque de fonte.</h4>
+              <p>
+                É normal uma fonte específica falhar. Volte para a lista e escolha
+                outra. Se estiver lento, prefira <strong>1080p</strong> ou
+                <strong>720p</strong> em vez de 4K.
+              </p>
+            </div>
+            <div class="tutorial-tip is-good">
+              <strong>Dica de conexão</strong>
+              <p>
+                Wi-Fi de 10 Mbps já roda 1080p tranquilo. Para 4K, use 25 Mbps ou
+                mais e evite dois vídeos ao mesmo tempo na mesma rede.
+              </p>
+            </div>
+          </div>
+
+          <div class="guide-actions">
+            <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.stremio.one" target="_blank" rel="noopener noreferrer">Abrir na Play Store</a>
+            <a class="btn btn-ghost" href="/configurar">Revisar minhas preferências</a>
+          </div>
+        </article>
+
+        <!-- IPHONE -->
+        <article class="device-panel" id="guia-iphone" role="tabpanel" aria-labelledby="tab-iphone" hidden>
+          <header class="guide-head">
+            <p class="eyebrow">iPhone</p>
+            <h3>iPhone com AltStore PAL</h3>
+            <p>O app completo não está na App Store. No Brasil, o caminho oficial é a AltStore PAL.</p>
+          </header>
+
+          <div class="tutorial-warning">
+            <strong>Antes de começar, confira</strong>
+            <ul>
+              <li>iPhone com <strong>iOS 18 ou mais novo</strong></li>
+              <li>Conta da App Store <strong>brasileira</strong> (ou europeia/japonesa)</li>
+              <li>Estar fisicamente no Brasil, Europa ou Japão</li>
+              <li>No Brasil a AltStore PAL funciona no <strong>iPhone</strong>, não no iPad</li>
+            </ul>
+          </div>
+
+          <div class="tutorial-step">
+            <div class="tutorial-step-copy">
+              <span class="step-num">1</span>
+              <h4>Atualize o iPhone</h4>
+              <p>
+                Vá em <strong>Ajustes → Geral → Atualização de Software</strong> e
+                instale a versão mais recente. A AltStore PAL exige iOS 18 ou
+                superior.
+              </p>
+            </div>
+            <div class="tutorial-tip">
+              <strong>Por que não na App Store?</strong>
+              <p>
+                A Apple não permite torrents na loja oficial. Por isso a versão
+                completa é distribuída por uma loja alternativa autorizada no
+                Brasil.
+              </p>
+            </div>
+          </div>
+
+          <div class="tutorial-step is-reverse">
+            <div class="tutorial-step-copy">
+              <span class="step-num">2</span>
+              <h4>Instale a AltStore PAL</h4>
+              <p>
+                Abra o <strong>Safari</strong> e acesse
+                <strong>altstore.io/download</strong>. Toque em <strong>Download</strong>,
+                aceite a instalação da loja nos Ajustes e confirme com Face ID.
+              </p>
+              <p class="hint">
+                A AltStore pode cobrar uma assinatura anual simbólica para manter a
+                loja. Isso é dela, não do Prime Flix.
+              </p>
+            </div>
+            <div class="tutorial-tip is-good">
+              <strong>Passo da Apple</strong>
+              <p>
+                Ao tocar em Download, o iPhone abre os Ajustes. Permita a loja da
+                AltStore, volte ao Safari e toque em Download de novo para concluir.
+              </p>
+            </div>
+          </div>
+
+          <div class="tutorial-step">
+            <div class="tutorial-step-copy">
+              <span class="step-num">3</span>
+              <h4>Instale o app pela AltStore</h4>
+              <p>
+                Abra a <strong>AltStore PAL</strong>, busque por
+                <strong>Stremio</strong> e toque em <strong>Instalar</strong>. Se
+                preferir, use o link de instalação em um toque na fonte oficial.
+              </p>
+            </div>
+            <figure class="tutorial-figure">
+              <img src="/assets/tutorials/iphone-altstore.svg" alt="iPhone com a AltStore PAL mostrando o Stremio e o botão Instalar" loading="lazy" width="640" height="520">
+            </figure>
+          </div>
+
+          <div class="tutorial-step is-reverse">
+            <div class="tutorial-step-copy">
+              <span class="step-num">4</span>
+              <h4>Entre com a conta Prime Flix</h4>
+              <p>
+                Abra o app e use o mesmo e-mail e senha do site. Os addons e
+                catálogos já vêm aplicados na conta, igual no Android.
+              </p>
+            </div>
+            <div class="tutorial-tip">
+              <strong>Atualizações</strong>
+              <p>
+                As atualizações do app chegam pela própria AltStore. Não precisa
+                reinstalar nem refazer login.
+              </p>
+            </div>
+          </div>
+
+          <details class="tutorial-details">
+            <summary>Não consigo instalar a AltStore. E agora?</summary>
+            <p>
+              A versão limitada roda no navegador: abra <strong>web.stremio.com</strong>
+              no Safari e adicione à tela de início. Ela não toca torrents
+              diretamente; para isso é preciso o app completo pela AltStore PAL.
+            </p>
+          </details>
+
+          <div class="guide-actions">
+            <a class="btn btn-primary" href="https://altstore.io/download" target="_blank" rel="noopener noreferrer">Baixar AltStore PAL</a>
+            <a class="btn btn-ghost" href="https://altstore.io/source/dl.strem.io/apple/altstore/source.json?app=com.stremio.pal" target="_blank" rel="noopener noreferrer">Fonte oficial do app</a>
+          </div>
+        </article>
+
+        <!-- TV -->
+        <article class="device-panel" id="guia-tv" role="tabpanel" aria-labelledby="tab-tv" hidden>
+          <header class="guide-head">
+            <p class="eyebrow">Televisão</p>
+            <h3>Na TV, pela loja de apps</h3>
+            <p>Na maioria das TVs é só buscar na loja do próprio aparelho e instalar.</p>
+          </header>
+
+          <figure class="tutorial-figure is-wide">
+            <img src="/assets/tutorials/tv-store.svg" alt="Smart TV com a loja de apps aberta na busca por Stremio" loading="lazy" width="640" height="520">
+          </figure>
+
+          <div class="tv-grid">
+            <article class="tv-card">
+              <span class="tutorial-badge">Android TV</span>
+              <h4>Android TV, Google TV e Chromecast</h4>
+              <p>
+                Abra a <strong>Play Store</strong> da TV, busque por
+                <strong>Stremio</strong>, instale e entre com a conta do site.
+                Vale para Sony, Philips, Hisense, TCL e caixas Android TV.
+              </p>
+            </article>
+
+            <article class="tv-card">
+              <span class="tutorial-badge">Samsung e LG</span>
+              <h4>Samsung (2019+) e LG (2020+)</h4>
+              <p>
+                Abra a <strong>loja de apps da TV</strong>, busque por
+                <strong>Stremio</strong> e instale. Em modelos mais antigos o app
+                pode não existir; nesse caso use um TV Box ou o navegador.
+              </p>
+            </article>
+
+            <article class="tv-card">
+              <span class="tutorial-badge">Fire TV</span>
+              <h4>Fire TV Stick</h4>
+              <p>
+                A loja da Amazon não tem o app. Instale o
+                <strong>Downloader</strong> e use o APK oficial de Android TV do
+                site do Stremio. Permita “apps de fontes desconhecidas” no
+                aparelho.
+              </p>
+            </article>
+
+            <article class="tv-card">
+              <span class="tutorial-badge">Sem app</span>
+              <h4>TV antiga ou sistema fechado</h4>
+              <p>
+                Use um <strong>TV Box</strong>, Chromecast ou Fire TV. Outra opção
+                é abrir o navegador da TV ou espelhar o celular. O login continua
+                sendo o mesmo.
+              </p>
+            </article>
+          </div>
+
+          <div class="tutorial-tip is-good">
+            <strong>Dica para digitar na TV</strong>
+            <p>
+              Use o teclado na tela ou o app de controle remoto da TV no celular.
+              Depois do primeiro login, a TV guarda a sessão.
+            </p>
+          </div>
+
+          <div class="guide-actions">
+            <a class="btn btn-primary" href="https://www.stremio.com/downloads" target="_blank" rel="noopener noreferrer">Downloads oficiais</a>
+            <a class="btn btn-ghost" href="/configurar">Revisar minhas preferências</a>
+          </div>
+        </article>
+
+        <!-- PC -->
+        <article class="device-panel" id="guia-pc" role="tabpanel" aria-labelledby="tab-pc" hidden>
+          <header class="guide-head">
+            <p class="eyebrow">Computador</p>
+            <h3>No PC ou no navegador</h3>
+            <p>Duas opções: app para Windows, macOS e Linux, ou direto no navegador.</p>
+          </header>
+
+          <div class="tutorial-step">
+            <div class="tutorial-step-copy">
+              <span class="step-num">1</span>
+              <h4>Escolha app ou navegador</h4>
+              <p>
+                Baixe o app no site oficial para Windows, macOS ou Linux. Se não
+                quiser instalar nada, abra <strong>web.stremio.com</strong> no
+                Chrome, Edge ou Firefox.
+              </p>
+            </div>
+            <div class="tutorial-tip">
+              <strong>No navegador</strong>
+              <p>
+                A versão web toca torrents quando aberta no computador. Em
+                navegador de celular, prefira o app.
+              </p>
+            </div>
+          </div>
+
+          <div class="tutorial-step is-reverse">
+            <div class="tutorial-step-copy">
+              <span class="step-num">2</span>
+              <h4>Entre e continue de onde parou</h4>
+              <p>
+                Use o mesmo e-mail e senha. O histórico, a biblioteca e o progresso
+                sincronizam com o celular e a TV pela conta.
+              </p>
+            </div>
+            <div class="tutorial-tip is-good">
+              <strong>Atalhos</strong>
+              <p>
+                Espaço pausa, setas avançam e F entra em tela cheia. A legenda e o
+                áudio ficam no menu do player.
+              </p>
+            </div>
+          </div>
+
+          <div class="guide-actions">
+            <a class="btn btn-primary" href="https://web.stremio.com/" target="_blank" rel="noopener noreferrer">Assistir no navegador</a>
+            <a class="btn btn-ghost" href="https://www.stremio.com/downloads" target="_blank" rel="noopener noreferrer">Baixar o app</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="container section">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Dúvidas rápidas</p>
+          <h2>O essencial já está pronto.</h2>
+        </div>
+      </div>
+      <div class="faq">
+        <details class="faq-item" open>
+          <summary>Como entro no app depois de criar a conta?</summary>
+          <p>
+            Use o mesmo e-mail e a mesma senha que você cadastrou no site. A conta
+            é sua e continua valendo em todos os aparelhos.
+          </p>
+        </details>
+        <details class="faq-item">
+          <summary>Por que o app não aparece na App Store do iPhone?</summary>
+          <p>
+            A Apple não permite a versão completa com torrents na loja oficial.
+            No Brasil, a versão completa é distribuída pela AltStore PAL, uma loja
+            alternativa autorizada. O passo a passo está na aba iPhone.
+          </p>
+        </details>
+        <details class="faq-item">
+          <summary>Preciso pagar algo para a AltStore?</summary>
+          <p>
+            A AltStore pode cobrar uma assinatura anual simbólica para manter a
+            loja. Esse valor é dela, não do Prime Flix. O app em si é gratuito.
+          </p>
+        </details>
+        <details class="faq-item">
+          <summary>Funciona na minha Samsung ou LG?</summary>
+          <p>
+            Samsung 2019 ou mais nova e LG 2020 ou mais nova têm o app na loja da
+            própria TV. Modelos mais antigos não têm; nesse caso use um TV Box,
+            Chromecast ou Fire TV.
+          </p>
+        </details>
+        <details class="faq-item">
+          <summary>E no Fire TV?</summary>
+          <p>
+            A loja da Amazon não tem o app. Instale o Downloader e use o APK
+            oficial de Android TV do site do Stremio, permitindo apps de fontes
+            desconhecidas no aparelho.
+          </p>
+        </details>
+        <details class="faq-item">
+          <summary>Preciso configurar de novo em cada aparelho?</summary>
+          <p>
+            Não. A configuração fica na conta. Basta entrar com o mesmo e-mail e
+            senha em cada aparelho para tudo aparecer.
+          </p>
+        </details>
+        <details class="faq-item">
+          <summary>Como renovo meu plano?</summary>
+          <p>
+            Antes de vencer, você recebe o aviso dentro do próprio app e pode
+            renovar pelo link pessoal. O pagamento é por Pix e, assim que
+            confirmado, o acesso é renovado na mesma conta, sem perder os
+            catálogos escolhidos. Se o plano vencer sem pagamento, o acesso é
+            suspenso na hora; quando você renovar, ele volta.
+          </p>
+        </details>
+        <details class="faq-item">
+          <summary>E os canais ao vivo?</summary>
+          <p>
+            Chegam em uma próxima atualização. Por enquanto, os planos incluem
+            filmes, séries, novelas e os catálogos que você escolher.
+          </p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        Prime Flix não é afiliado aos serviços e aplicativos de terceiros. Catálogos
+        e fontes têm seus próprios termos de uso e podem mudar sem aviso.
+      </p>
+      <p>
+        <a href="/">Voltar ao início</a>
+        · <a href="https://www.stremio.com/tos" target="_blank" rel="noopener noreferrer">Termos de uso</a>
+        · <a href="https://www.stremio.com/privacy" target="_blank" rel="noopener noreferrer">Privacidade</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="/assets/tutorials.js" type="module"></script>
+</body>
+</html>
+

@@ -1,0 +1,415 @@
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { config } from './config.js';
+
+const db = new DatabaseSync(path.join(config.dataDir, 'app.db'));
+db.exec('PRAGMA journal_mode = WAL;');
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS orders (
+    id TEXT PRIMARY KEY,
+    plan_id TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    provider TEXT,
+    provider_ref TEXT,
+    created_at INTEGER NOT NULL,
+    paid_at INTEGER,
+    used_at INTEGER
+  );
+
+  CREATE TABLE IF NOT EXISTS installs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    plan_id TEXT NOT NULL,
+    added INTEGER NOT NULL DEFAULT 0,
+    skipped INTEGER NOT NULL DEFAULT 0,
+    failed INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS trials (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL,
+    email_key TEXT NOT NULL UNIQUE,
+    plan_id TEXT NOT NULL,
+    auth_key_encrypted TEXT NOT NULL,
+    password_encrypted TEXT,
+    status TEXT NOT NULL DEFAULT 'active',
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    converted_at INTEGER,
+    deleted_at INTEGER,
+    last_error TEXT
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_trials_status_expires
+    ON trials(status, expires_at);
+
+  CREATE TABLE IF NOT EXISTS subscriptions (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL,
+    email_key TEXT NOT NULL UNIQUE,
+    plan_id TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active',
+    started_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    auth_key_encrypted TEXT,
+    addons_json TEXT,
+    last_order_id TEXT,
+    last_payment_at INTEGER,
+    suspended_at INTEGER,
+    last_error TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_subscriptions_status_expires
+    ON subscriptions(status, expires_at);
+
+  CREATE TABLE IF NOT EXISTS addon_health (
+    key TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    url TEXT NOT NULL,
+    ok INTEGER NOT NULL,
+    latency_ms INTEGER,
+    error TEXT,
+    checked_at INTEGER NOT NULL,
+    consecutive_failures INTEGER NOT NULL DEFAULT 0,
+    last_ok_at INTEGER
+  );
+`);
+
+/** Adiciona uma coluna nova sem quebrar bancos que ja existem. */
+function ensureColumn(table, column, definition) {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+  if (!columns.some((item) => item.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+
+ensureColumn('orders', 'email', 'TEXT');
+ensureColumn('trials', 'password_encrypted', 'TEXT');
+
+const stmts = {
+  insertOrder: db.prepare(
+    'INSERT INTO orders (id, plan_id, amount_cents, status, provider, email, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ),
+  getOrder: db.prepare('SELECT * FROM orders WHERE id = ?'),
+  getOrderByRef: db.prepare('SELECT * FROM orders WHERE provider_ref = ?'),
+  listOrders: db.prepare('SELECT * FROM orders ORDER BY created_at DESC LIMIT ?'),
+  markPaid: db.prepare(
+    "UPDATE orders SET status = 'paid', paid_at = ?, provider_ref = COALESCE(?, provider_ref) WHERE id = ? AND status = 'pending'"
+  ),
+  markPaidByRef: db.prepare(
+    "UPDATE orders SET status = 'paid', paid_at = ? WHERE provider_ref = ? AND status = 'pending'"
+  ),
+  markUsed: db.prepare(
+    "UPDATE orders SET status = 'used', used_at = ? WHERE id = ? AND status = 'paid'"
+  ),
+  setProviderRef: db.prepare('UPDATE orders SET provider_ref = ? WHERE id = ?'),
+  setOrderEmail: db.prepare('UPDATE orders SET email = ? WHERE id = ?'),
+  insertInstall: db.prepare(
+    'INSERT INTO installs (plan_id, added, skipped, failed, created_at) VALUES (?, ?, ?, ?, ?)'
+  ),
+  stats: db.prepare('SELECT COUNT(*) AS total FROM installs'),
+
+  insertTrial: db.prepare(
+    'INSERT INTO trials (id, email, email_key, plan_id, auth_key_encrypted, password_encrypted, status, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ),
+  getTrialById: db.prepare('SELECT * FROM trials WHERE id = ?'),
+  getTrialByEmail: db.prepare('SELECT * FROM trials WHERE email_key = ?'),
+  getActiveTrialByEmail: db.prepare(
+    "SELECT * FROM trials WHERE email_key = ? AND status = 'active' AND expires_at > ?"
+  ),
+  listTrials: db.prepare('SELECT * FROM trials ORDER BY created_at DESC'),
+  listTrialsToDelete: db.prepare(
+    "SELECT t.* FROM trials t WHERE t.status IN ('active', 'expired') AND t.expires_at <= ? " +
+      "AND NOT EXISTS (SELECT 1 FROM subscriptions s WHERE s.email_key = t.email_key) " +
+      'ORDER BY t.expires_at ASC'
+  ),
+  markTrialConverted: db.prepare(
+    "UPDATE trials SET status = 'converted', converted_at = ? WHERE email_key = ? AND status IN ('active', 'expired')"
+  ),
+  markTrialDeleted: db.prepare(
+    "UPDATE trials SET status = 'deleted', deleted_at = ?, last_error = NULL WHERE id = ?"
+  ),
+  markTrialDeleteFailed: db.prepare(
+    "UPDATE trials SET status = 'expired', last_error = ? WHERE id = ?"
+  ),
+
+  upsertAddonHealth: db.prepare(
+    'INSERT INTO addon_health (key, title, url, ok, latency_ms, error, checked_at, consecutive_failures, last_ok_at) ' +
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+      'ON CONFLICT(key) DO UPDATE SET title = excluded.title, url = excluded.url, ok = excluded.ok, ' +
+      'latency_ms = excluded.latency_ms, error = excluded.error, checked_at = excluded.checked_at, ' +
+      'consecutive_failures = excluded.consecutive_failures, last_ok_at = excluded.last_ok_at'
+  ),
+  listAddonHealth: db.prepare(
+    'SELECT * FROM addon_health ORDER BY ok ASC, consecutive_failures DESC, title ASC'
+  ),
+
+  insertSubscription: db.prepare(
+    "INSERT INTO subscriptions (id, email, email_key, plan_id, status, started_at, expires_at, last_order_id, last_payment_at, created_at, updated_at) VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?)"
+  ),
+  getSubscriptionByEmail: db.prepare(
+    'SELECT * FROM subscriptions WHERE email_key = ?'
+  ),
+  listSubscriptions: db.prepare(
+    'SELECT * FROM subscriptions ORDER BY expires_at ASC'
+  ),
+  listSubscriptionsToSuspend: db.prepare(
+    "SELECT * FROM subscriptions WHERE status = 'active' AND expires_at <= ? ORDER BY expires_at ASC"
+  ),
+  renewSubscription: db.prepare(
+    "UPDATE subscriptions SET plan_id = ?, status = 'active', expires_at = ?, last_order_id = COALESCE(?, last_order_id), last_payment_at = ?, suspended_at = NULL, last_error = NULL, updated_at = ? WHERE email_key = ?"
+  ),
+  attachSubscriptionAccount: db.prepare(
+    'UPDATE subscriptions SET auth_key_encrypted = COALESCE(?, auth_key_encrypted), addons_json = COALESCE(?, addons_json), updated_at = ? WHERE email_key = ?'
+  ),
+  markSubscriptionSuspended: db.prepare(
+    "UPDATE subscriptions SET status = 'suspended', suspended_at = ?, last_error = ?, updated_at = ? WHERE email_key = ?"
+  ),
+  markSubscriptionError: db.prepare(
+    'UPDATE subscriptions SET last_error = ?, updated_at = ? WHERE email_key = ?'
+  )
+};
+
+export function createOrder({ id, planId, amountCents, status = 'pending', provider = null, email = null }) {
+  stmts.insertOrder.run(
+    id,
+    planId,
+    amountCents,
+    status,
+    provider,
+    email ? String(email).trim() : null,
+    Date.now()
+  );
+  return stmts.getOrder.get(id);
+}
+
+export function getOrder(id) {
+  return stmts.getOrder.get(id) ?? null;
+}
+
+export function listOrders(limit = 100) {
+  return stmts.listOrders.all(limit);
+}
+
+/** Consolida o WAL no arquivo principal antes de baixar um backup. */
+export function checkpointDatabase() {
+  db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+}
+
+export function markOrderPaid(id, providerRef = null) {
+  const order = stmts.getOrder.get(id);
+  stmts.markPaid.run(Date.now(), providerRef, id);
+  if (order?.email) markTrialConverted(order.email);
+  return getOrder(id);
+}
+
+export function markOrderPaidByRef(providerRef) {
+  const order = stmts.getOrderByRef.get(providerRef);
+  stmts.markPaidByRef.run(Date.now(), providerRef);
+  if (order?.email) markTrialConverted(order.email);
+}
+
+export function markOrderUsed(id) {
+  return stmts.markUsed.run(Date.now(), id).changes > 0;
+}
+
+export function setProviderRef(id, ref) {
+  stmts.setProviderRef.run(ref, id);
+}
+
+export function setOrderEmail(id, email) {
+  stmts.setOrderEmail.run(String(email).trim(), id);
+  return getOrder(id);
+}
+
+export function logInstall({ planId, added, skipped, failed }) {
+  stmts.insertInstall.run(planId, added, skipped, failed, Date.now());
+}
+
+export function totalInstalls() {
+  return stmts.stats.get()?.total ?? 0;
+}
+
+/* ---------- testes gratis ---------- */
+
+export function createTrial({ id, email, planId, authKeyEncrypted, passwordEncrypted = null, expiresAt }) {
+  const trimmed = String(email).trim();
+  stmts.insertTrial.run(
+    id,
+    trimmed,
+    trimmed.toLowerCase(),
+    planId,
+    authKeyEncrypted,
+    passwordEncrypted,
+    'active',
+    Date.now(),
+    expiresAt
+  );
+  return getTrialById(id);
+}
+
+export function getTrialById(id) {
+  return stmts.getTrialById.get(id) ?? null;
+}
+
+export function getTrialByEmail(email) {
+  return stmts.getTrialByEmail.get(String(email).trim().toLowerCase()) ?? null;
+}
+
+export function getActiveTrialByEmail(email) {
+  return (
+    stmts.getActiveTrialByEmail.get(
+      String(email).trim().toLowerCase(),
+      Date.now()
+    ) ?? null
+  );
+}
+
+export function listTrials() {
+  return stmts.listTrials.all();
+}
+
+export function listTrialsToDelete(now = Date.now()) {
+  return stmts.listTrialsToDelete.all(now);
+}
+
+export function markTrialConverted(email) {
+  stmts.markTrialConverted.run(Date.now(), String(email).trim().toLowerCase());
+}
+
+export function markTrialDeleted(id) {
+  stmts.markTrialDeleted.run(Date.now(), id);
+}
+
+export function markTrialDeleteFailed(id, message) {
+  stmts.markTrialDeleteFailed.run(String(message || 'erro').slice(0, 500), id);
+}
+
+/* ---------- assinaturas ---------- */
+
+export function createSubscription({
+  id,
+  email,
+  planId,
+  startedAt,
+  expiresAt,
+  lastOrderId = null,
+  lastPaymentAt = null
+}) {
+  const trimmed = String(email).trim();
+  const now = Date.now();
+  stmts.insertSubscription.run(
+    id,
+    trimmed,
+    trimmed.toLowerCase(),
+    planId,
+    startedAt,
+    expiresAt,
+    lastOrderId,
+    lastPaymentAt ?? startedAt,
+    now,
+    now
+  );
+  return getSubscriptionByEmail(trimmed);
+}
+
+export function getSubscriptionByEmail(email) {
+  return (
+    stmts.getSubscriptionByEmail.get(String(email).trim().toLowerCase()) ?? null
+  );
+}
+
+export function listSubscriptions() {
+  return stmts.listSubscriptions.all();
+}
+
+export function listSubscriptionsToSuspend(now = Date.now()) {
+  return stmts.listSubscriptionsToSuspend.all(now);
+}
+
+export function renewSubscription({
+  email,
+  planId,
+  expiresAt,
+  paidAt = Date.now(),
+  orderId = null
+}) {
+  stmts.renewSubscription.run(
+    planId,
+    expiresAt,
+    orderId,
+    paidAt,
+    Date.now(),
+    String(email).trim().toLowerCase()
+  );
+  return getSubscriptionByEmail(email);
+}
+
+export function attachSubscriptionAccount({
+  email,
+  authKeyEncrypted = null,
+  addonsJson = null
+}) {
+  stmts.attachSubscriptionAccount.run(
+    authKeyEncrypted,
+    addonsJson,
+    Date.now(),
+    String(email).trim().toLowerCase()
+  );
+  return getSubscriptionByEmail(email);
+}
+
+export function markSubscriptionSuspended(email, message = null, at = Date.now()) {
+  stmts.markSubscriptionSuspended.run(
+    at,
+    message ? String(message).slice(0, 500) : null,
+    Date.now(),
+    String(email).trim().toLowerCase()
+  );
+  return getSubscriptionByEmail(email);
+}
+
+export function markSubscriptionError(email, message) {
+  stmts.markSubscriptionError.run(
+    String(message || 'erro').slice(0, 500),
+    Date.now(),
+    String(email).trim().toLowerCase()
+  );
+  return getSubscriptionByEmail(email);
+}
+
+/* ---------- saúde dos addons ---------- */
+
+export function recordAddonHealth({
+  key,
+  title,
+  url,
+  ok,
+  latencyMs = null,
+  error = null,
+  checkedAt = Date.now()
+}) {
+  const previous = stmts.listAddonHealth.all().find((item) => item.key === key);
+  const failures = ok ? 0 : (previous?.consecutive_failures || 0) + 1;
+  const lastOkAt = ok ? checkedAt : previous?.last_ok_at ?? null;
+  stmts.upsertAddonHealth.run(
+    key,
+    title,
+    url,
+    ok ? 1 : 0,
+    latencyMs,
+    error ? String(error).slice(0, 500) : null,
+    checkedAt,
+    failures,
+    lastOkAt
+  );
+  return { key, ok, failures, latencyMs };
+}
+
+export function listAddonHealth() {
+  return stmts.listAddonHealth.all();
+}

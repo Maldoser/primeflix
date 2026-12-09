@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="140 0 360 520" role="img" aria-labelledby="t1">
+  <title id="t1">Celular Android com a Play Store aberta na busca por Stremio</title>
+  <defs>
+    <linearGradient id="glow1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b5cf6" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="icon1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c4b5fd"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <clipPath id="screen1">
+      <rect x="200" y="28" width="240" height="464" rx="32"/>
+    </clipPath>
+    <filter id="shadow1" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#000" flood-opacity=".55"/>
+    </filter>
+  </defs>
+
+  <rect width="640" height="520" fill="#0b0814"/>
+  <circle cx="320" cy="110" r="170" fill="url(#glow1)"/>
+
+  <g filter="url(#shadow1)">
+    <rect x="190" y="18" width="260" height="484" rx="40" fill="#14101f" stroke="#2b2340" stroke-width="2"/>
+    <rect x="200" y="28" width="240" height="464" rx="32" fill="#08060f"/>
+  </g>
+
+  <g clip-path="url(#screen1)">
+    <rect x="200" y="28" width="240" height="464" fill="#08060f"/>
+
+    <text x="216" y="58" fill="#f3f6f9" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700">9:41</text>
+    <text x="424" y="58" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="10" text-anchor="end">100%</text>
+
+    <text x="216" y="92" fill="#f3f6f9" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="700">Google Play</text>
+
+    <rect x="216" y="104" width="208" height="34" rx="17" fill="#1b1628" stroke="#2b2340"/>
+    <circle cx="233" cy="121" r="6" fill="none" stroke="#a49cb8" stroke-width="1.6"/>
+    <line x1="238" y1="126" x2="242" y2="130" stroke="#a49cb8" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="252" y="126" fill="#f3f6f9" font-family="Segoe UI, system-ui, sans-serif" font-size="12">Stremio</text>
+    <rect x="393" y="112" width="1.5" height="18" fill="#c4b5fd"/>
+
+    <text x="216" y="166" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="10">Resultado da busca</text>
+
+    <rect x="216" y="178" width="208" height="92" rx="14" fill="#14101f" stroke="#2b2340"/>
+    <rect x="228" y="192" width="46" height="46" rx="11" fill="url(#icon1)"/>
+    <text x="251" y="222" fill="#0a0614" font-family="Segoe UI, system-ui, sans-serif" font-size="22" font-weight="800" text-anchor="middle">S</text>
+
+    <text x="284" y="207" fill="#f3f6f9" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700">Stremio</text>
+    <text x="284" y="224" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="10">Entretenimento · Grátis</text>
+    <text x="284" y="241" fill="#ffc857" font-family="Segoe UI, system-ui, sans-serif" font-size="10">★ 4,1 · 44 mil avaliações</text>
+
+    <rect x="284" y="250" width="128" height="14" rx="7" fill="#46d59a"/>
+    <text x="348" y="260" fill="#06251a" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="800" text-anchor="middle">INSTALAR</text>
+    <rect x="280" y="246" width="136" height="22" rx="11" fill="none" stroke="#46d59a" stroke-width="1.6" stroke-dasharray="5 4"/>
+
+    <rect x="216" y="286" width="208" height="72" rx="14" fill="#14101f" stroke="#201a32"/>
+    <rect x="228" y="300" width="38" height="38" rx="10" fill="#1b1628"/>
+    <text x="247" y="325" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" text-anchor="middle">P</text>
+    <text x="278" y="314" fill="#f3f6f9" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600">Prime Flix</text>
+    <text x="278" y="330" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="9">use o e-mail que você</text>
+    <text x="278" y="343" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="9">cadastrou no site</text>
+
+    <rect x="216" y="374" width="208" height="34" rx="10" fill="#1b1628"/>
+    <text x="320" y="396" fill="#c4b5fd" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" text-anchor="middle">Busque por “Stremio”</text>
+
+    <text x="320" y="462" fill="#7d7391" font-family="Segoe UI, system-ui, sans-serif" font-size="9" text-anchor="middle">Passo 1 · instale pela Play Store</text>
+
+    <rect x="402" y="246" width="2" height="0" fill="#46d59a"/>
+  </g>
+
+  <rect x="288" y="34" width="64" height="14" rx="7" fill="#14101f"/>
+</svg>

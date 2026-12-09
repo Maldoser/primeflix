@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configurar - Prime Flix</title>
+  <meta name="description" content="Crie sua conta Prime Flix e aplique todas as preferências escolhidas de uma vez.">
+  <meta name="theme-color" content="#07090d">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>
+          Prime Flix
+          <small>conta + preferências</small>
+        </span>
+      </a>
+      <div class="header-actions">
+        <span id="session-pill" class="session-pill hidden"></span>
+        <button id="disconnect-btn" class="btn btn-small btn-ghost hidden" type="button">Sair</button>
+        <a class="btn btn-small btn-ghost header-optional" href="/tutoriais">Tutoriais</a>
+        <a class="btn btn-small btn-ghost" href="/">Voltar ao site</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wizard-wrap">
+    <div class="container">
+      <div class="wizard-head">
+        <div>
+          <p class="eyebrow">Configuração guiada</p>
+          <h1>Configure sua conta e <em>comece a assistir</em>.</h1>
+          <p>Conta, preferências e instalação. Você acompanha cada passo.</p>
+        </div>
+      </div>
+
+      <div id="alert" class="alert hidden" role="alert"></div>
+      <div id="trial-banner" class="trial-banner hidden" role="status"></div>
+
+      <ol class="progress" aria-label="Progresso">
+        <li data-step="1" class="is-active"><span class="num">1</span> Conta</li>
+        <li data-step="2"><span class="num">2</span> Preferências</li>
+        <li data-step="3"><span class="num">3</span> Instalar</li>
+      </ol>
+
+      <div class="wizard-grid">
+        <div class="wizard-main">
+          <section class="panel" data-panel="1">
+            <h2>Passo 1: sua conta Prime Flix</h2>
+            <p class="panel-sub">
+              A conta é criada com o seu e-mail e continua sendo sua. A senha passa
+              pelo servidor só para autenticar e não fica salva em lugar nenhum.
+              O pagamento do plano fica para o final, antes de instalar.
+            </p>
+
+            <div id="plan-summary" class="plan-summary">
+              <span>
+                <strong id="plan-name">Plano</strong>
+                <small id="plan-tagline">Carregando...</small>
+              </span>
+              <span id="plan-price" class="price"></span>
+            </div>
+
+            <div class="tabs" role="tablist" aria-label="Tipo de conta">
+              <button id="tab-create" class="tab is-active" type="button" role="tab" aria-selected="true">Criar conta nova</button>
+              <button id="tab-login" class="tab" type="button" role="tab" aria-selected="false">Já tenho conta</button>
+            </div>
+
+            <form id="form-create" class="stack" autocomplete="on" novalidate>
+              <div class="field">
+                <label for="email-create">E-mail</label>
+                <input id="email-create" class="input" type="email" name="email" autocomplete="username" placeholder="voce@email.com" required>
+              </div>
+              <div class="field">
+                <label for="password-create">Senha</label>
+                <input id="password-create" class="input" type="password" name="password" autocomplete="new-password" placeholder="mínimo 6 caracteres" minlength="6" required>
+              </div>
+              <div class="field">
+                <label for="confirm-create">Confirmar senha</label>
+                <input id="confirm-create" class="input" type="password" autocomplete="new-password" placeholder="repita a senha" minlength="6" required>
+              </div>
+
+              <label class="check-row">
+                <input id="terms" type="checkbox">
+                <span>Li e aceito os <a href="https://www.stremio.com/tos" target="_blank" rel="noopener noreferrer">termos de uso</a>.</span>
+              </label>
+              <label class="check-row">
+                <input id="privacy" type="checkbox">
+                <span>Li a <a href="https://www.stremio.com/privacy" target="_blank" rel="noopener noreferrer">política de privacidade</a>.</span>
+              </label>
+              <label class="check-row">
+                <input id="marketing" type="checkbox">
+                <span>Quero receber novidades do Prime Flix (opcional).</span>
+              </label>
+
+              <div class="form-actions">
+                <button id="create-submit" class="btn btn-primary" type="submit">Criar conta e continuar</button>
+              </div>
+              <p class="hint">
+                Guarde o e-mail e a senha. Eles são a sua conta Prime Flix e você vai
+                usar de novo na TV ou no celular.
+              </p>
+            </form>
+
+            <form id="form-login" class="stack hidden" autocomplete="on" novalidate>
+              <div class="field">
+                <label for="email-login">E-mail</label>
+                <input id="email-login" class="input" type="email" name="email" autocomplete="username" placeholder="voce@email.com" required>
+              </div>
+              <div class="field">
+                <label for="password-login">Senha</label>
+                <input id="password-login" class="input" type="password" name="password" autocomplete="current-password" placeholder="sua senha" required>
+              </div>
+              <div class="form-actions">
+                <button id="login-submit" class="btn btn-primary" type="submit">Entrar e continuar</button>
+              </div>
+              <p class="hint">
+                Se você criou a conta com Facebook ou Apple, defina uma senha antes
+                de usar este caminho.
+              </p>
+            </form>
+          </section>
+
+          <section class="panel hidden" data-panel="2">
+            <h2>Passo 2: o que você quer assistir</h2>
+            <p class="panel-sub">
+              Só o essencial aparece. O resto já vem configurado para funcionar bem.
+              Se quiser ajustar detalhes finos, use os ajustes avançados no final.
+            </p>
+
+            <div id="review-banner" class="review-banner hidden">
+              <strong>Modo de revisão interna.</strong>
+              Estas são todas as opções disponíveis no Torrentio. Hoje as opções
+              marcadas como fixas não aparecem para o cliente. Me diga quais devem
+              ficar visíveis.
+            </div>
+
+            <div class="presets" aria-label="Preferências rápidas">
+              <button class="preset" type="button" data-preset="recomendado">Recomendado</button>
+              <button class="preset" type="button" data-preset="qualidade">Máxima qualidade</button>
+              <button class="preset" type="button" data-preset="leve">Mais leve</button>
+            </div>
+            <p class="presets-hint">Não sabe qual escolher? Deixe em <strong>Recomendado</strong>.</p>
+            <div id="addons-root"></div>
+
+            <div id="advanced-zone" class="advanced-zone">
+              <button id="advanced-toggle" class="advanced-toggle" type="button" aria-expanded="false">
+                Mostrar ajustes avançados
+              </button>
+              <p id="advanced-note" class="advanced-note">
+                O padrão recomendado já funciona bem. Mexa aqui só se souber o que está fazendo.
+              </p>
+            </div>
+
+            <div class="form-actions">
+              <button id="prefs-back" class="btn btn-ghost" type="button">Voltar</button>
+              <button id="prefs-submit" class="btn btn-primary" type="button">Revisar instalação</button>
+            </div>
+          </section>
+
+          <section class="panel hidden" data-panel="3">
+            <div id="preview-area">
+              <h2>Passo 3: revisar e instalar</h2>
+              <p class="panel-sub">
+                Vamos aplicar as preferências abaixo na sua conta. O que já estiver
+                configurado é mantido sem duplicar.
+              </p>
+              <div id="preview-root" class="preview-list"></div>
+
+              <div id="pay-box" class="order-box hidden">
+                <strong id="pay-title">Pagamento</strong>
+                <p id="pay-copy">Finalize o pagamento para liberar a instalação.</p>
+                <div id="pix-area" class="hidden">
+                  <div class="pix-box">
+                    <span class="pix-key" id="pix-order"></span>
+                    <button id="copy-order" class="btn btn-small btn-ghost" type="button">Copiar pedido</button>
+                  </div>
+                  <div class="pix-box">
+                    <span class="pix-key" id="pix-key"></span>
+                    <button id="copy-pix" class="btn btn-small btn-ghost" type="button">Copiar</button>
+                  </div>
+                  <p class="hint">Depois de pagar, a confirmação pode levar alguns minutos. Esta página atualiza sozinha.</p>
+                </div>
+                <div class="form-actions">
+                  <button id="pay-button" class="btn btn-primary" type="button">Pagar e liberar instalação</button>
+                  <span id="pay-status" class="order-status hidden">Aguardando pagamento</span>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button id="install-back" class="btn btn-ghost" type="button">Trocar preferências</button>
+                <button id="install-btn" class="btn btn-primary" type="button">Instalar agora</button>
+              </div>
+              <p class="hint">
+                A instalação leva alguns segundos. Não feche esta página.
+              </p>
+            </div>
+
+            <div id="success-area" class="hidden">
+              <div class="success">
+                <div class="success-mark" aria-hidden="true">✓</div>
+                <h2 id="success-title">Tudo instalado.</h2>
+                <p id="success-copy">Sua conta está pronta. Guarde o e-mail e a senha e comece a assistir.</p>
+              </div>
+              <div id="result-root" class="result"></div>
+              <div id="success-credentials" class="trial-credentials hidden">
+                <div>
+                  <span>E-mail</span>
+                  <strong id="success-email"></strong>
+                </div>
+                <div>
+                  <span>Senha</span>
+                  <strong id="success-password"></strong>
+                </div>
+                <div>
+                  <span>Teste até</span>
+                  <strong id="success-expires"></strong>
+                </div>
+              </div>
+              <div class="final-actions">
+                <a class="btn btn-primary" href="https://web.stremio.com/" target="_blank" rel="noopener noreferrer">Assistir no navegador</a>
+                <a class="btn btn-ghost" href="https://www.stremio.com/downloads" target="_blank" rel="noopener noreferrer">Baixar o app</a>
+              </div>
+              <div id="trial-actions" class="final-actions hidden">
+                <button id="trial-copy" class="btn btn-ghost" type="button">Copiar acesso</button>
+                <button id="trial-subscribe" class="btn btn-primary" type="button">Assinar e manter a conta</button>
+                <button id="trial-adjust" class="btn btn-ghost" type="button">Ajustar preferências</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="side-card">
+          <h3 id="side-plan-name">Seu plano</h3>
+          <p id="side-plan-tagline" class="muted">Carregando...</p>
+          <div id="summary-addons" class="summary-addons"></div>
+          <p class="side-note">
+            A conta base é gratuita. Este valor é pela configuração: conta criada
+            e preferências aplicadas de uma vez. Sua senha não fica salva.
+          </p>
+          <p class="side-note" id="side-install-count"></p>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        Prime Flix não é afiliado aos serviços e aplicativos de terceiros. Catálogos
+        e fontes têm seus próprios termos de uso e podem mudar sem aviso.
+      </p>
+      <p>
+        <a href="/">Voltar ao início</a>
+        · <a href="https://www.stremio.com/tos" target="_blank" rel="noopener noreferrer">Termos de uso</a>
+        · <a href="https://www.stremio.com/privacy" target="_blank" rel="noopener noreferrer">Privacidade</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="/assets/app.js" type="module"></script>
+</body>
+</html>

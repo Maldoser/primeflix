@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teste grátis - Prime Flix</title>
+  <meta name="description" content="Teste o Prime Flix grátis por 48 horas. Digite só o e-mail, receba uma senha na hora e experimente sem cartão.">
+  <meta name="theme-color" content="#07090d">
+  <meta property="og:title" content="Teste grátis - Prime Flix">
+  <meta property="og:description" content="Digite só o e-mail. A gente cria sua conta, gera a senha e deixa tudo pronto para você testar.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>
+          Prime Flix
+          <small>teste grátis</small>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Navegação">
+        <a class="nav-link" href="/#como-funciona">Como funciona</a>
+        <a class="nav-link" href="/#planos">Planos</a>
+        <a class="nav-link" href="/tutoriais">Tutoriais</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-small btn-ghost" href="/">Voltar ao site</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container trial-wrap">
+    <div class="trial-grid">
+      <section class="trial-copy">
+        <p class="eyebrow">Teste grátis</p>
+        <h1>Experimente <em id="trial-hours">grátis</em>. Sem cartão.</h1>
+        <p class="hero-lead">
+          Digite só o seu e-mail. A gente cria sua conta Prime Flix, gera uma
+          senha na hora e deixa tudo pronto para você testar no celular, na TV
+          ou no computador.
+        </p>
+        <ul class="hero-badges">
+          <li class="hero-badge">Sem cartão</li>
+          <li class="hero-badge">Conta criada na hora</li>
+          <li class="hero-badge">Funciona em qualquer tela</li>
+        </ul>
+
+        <div class="trial-steps">
+          <div class="trial-step">
+            <span class="step-num">1</span>
+            <div>
+              <strong>Informe só o e-mail</strong>
+              <p>É o único dado que pedimos. Sem cartão e sem formulário longo.</p>
+            </div>
+          </div>
+          <div class="trial-step">
+            <span class="step-num">2</span>
+            <div>
+              <strong>Sua conta é criada na hora</strong>
+              <p>A senha é gerada automaticamente e aparece uma única vez. Guarde para entrar no app.</p>
+            </div>
+          </div>
+          <div class="trial-step">
+            <span class="step-num">3</span>
+            <div>
+              <strong>Escolha o que quer assistir</strong>
+              <p>Marque 4K, dublado, legendado e os catálogos que quiser. Depois é só abrir e assistir.</p>
+            </div>
+          </div>
+        </div>
+
+        <p class="trial-fine">
+          O teste vale por <strong id="trial-hours-note">48 horas</strong> no plano
+          <strong id="trial-plan-note">Mensal</strong>. Depois desse prazo, a conta
+          é encerrada automaticamente se você não assinar.
+        </p>
+      </section>
+
+      <section class="trial-card" aria-label="Criar teste grátis">
+        <div id="trial-alert" class="alert hidden" role="alert"></div>
+
+        <form id="trial-form" class="stack" autocomplete="on" novalidate>
+          <h2>Começar teste grátis</h2>
+          <p class="panel-sub">
+            Só o e-mail. A senha é gerada automaticamente e aparece uma única vez.
+          </p>
+
+          <div class="field">
+            <label for="trial-email">E-mail</label>
+            <input id="trial-email" class="input" type="email" name="email" autocomplete="email" placeholder="voce@email.com" required>
+          </div>
+
+          <label class="check-row">
+            <input id="trial-terms" type="checkbox">
+            <span>
+              Li e aceito os
+              <a href="https://www.stremio.com/tos" target="_blank" rel="noopener noreferrer">termos de uso</a>
+              e a
+              <a href="https://www.stremio.com/privacy" target="_blank" rel="noopener noreferrer">política de privacidade</a>.
+            </span>
+          </label>
+
+          <div class="form-actions">
+            <button id="trial-submit" class="btn btn-primary btn-block" type="submit">Criar minha conta grátis</button>
+          </div>
+
+          <p class="hint">
+            Não pedimos cartão agora. Se você gostar, é só assinar um plano para
+            manter a conta e as preferências.
+          </p>
+        </form>
+
+        <div id="trial-success" class="hidden">
+          <div class="success-mark" aria-hidden="true">✓</div>
+          <h2>Conta criada! Agora escolha o que assistir.</h2>
+          <p>
+            Sua conta Prime Flix já existe. Guarde a senha abaixo e clique em
+            <strong>Configurar e começar a assistir</strong> para escolher 4K,
+            dublado, legendado e seus catálogos.
+          </p>
+
+          <div class="trial-credentials">
+            <div>
+              <span>E-mail</span>
+              <strong id="trial-email-out"></strong>
+            </div>
+            <div>
+              <span>Senha</span>
+              <strong id="trial-password-out"></strong>
+            </div>
+            <div>
+              <span>Vale até</span>
+              <strong id="trial-expires-out"></strong>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button id="trial-copy" class="btn btn-ghost" type="button">Copiar acesso</button>
+            <a id="trial-continue" class="btn btn-primary" href="/configurar?plano=mensal">Configurar e começar a assistir</a>
+          </div>
+
+          <p class="hint">
+            No fim do teste, se você não assinar, a conta é encerrada e os addons
+            são removidos. Você pode assinar a qualquer momento antes disso.
+          </p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        Prime Flix não é afiliado às plataformas de streaming mencionadas. Catálogos
+        e fontes de terceiros têm seus próprios termos de uso e podem mudar sem aviso.
+      </p>
+      <p>
+        <a href="/">Voltar ao início</a>
+        · <a href="https://www.stremio.com/tos" target="_blank" rel="noopener noreferrer">Termos de uso</a>
+        · <a href="https://www.stremio.com/privacy" target="_blank" rel="noopener noreferrer">Privacidade</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="/assets/trial.js" type="module"></script>
+</body>
+</html>

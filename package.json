@@ -1,0 +1,14 @@
+{
+  "name": "stremio-facil",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Loja e configurador: cria a conta do cliente e instala todos os addons escolhidos de uma vez.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  }
+}

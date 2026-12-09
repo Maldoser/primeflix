@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="140 0 360 520" role="img" aria-labelledby="t3">
+  <title id="t3">Lista de fontes de vídeo dentro do aplicativo no celular</title>
+  <defs>
+    <linearGradient id="glow3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#46d59a" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#46d59a" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="screen3">
+      <rect x="200" y="28" width="240" height="464" rx="32"/>
+    </clipPath>
+    <filter id="shadow3" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#000" flood-opacity=".55"/>
+    </filter>
+  </defs>
+
+  <rect width="640" height="520" fill="#0b0814"/>
+  <circle cx="320" cy="300" r="190" fill="url(#glow3)"/>
+
+  <g filter="url(#shadow3)">
+    <rect x="190" y="18" width="260" height="484" rx="40" fill="#14101f" stroke="#2b2340" stroke-width="2"/>
+    <rect x="200" y="28" width="240" height="464" rx="32" fill="#08060f"/>
+  </g>
+
+  <g clip-path="url(#screen3)">
+    <rect x="200" y="28" width="240" height="464" fill="#08060f"/>
+
+    <text x="216" y="58" fill="#f3f6f9" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700">9:41</text>
+    <text x="424" y="58" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="10" text-anchor="end">100%</text>
+
+    <path d="M218 92 l-7 6 7 6" fill="none" stroke="#f3f6f9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="230" y="102" fill="#f3f6f9" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="700">Filme escolhido</text>
+
+    <text x="216" y="136" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="10">Escolha uma fonte para assistir</text>
+
+    <rect x="216" y="150" width="208" height="56" rx="11" fill="#14101f" stroke="#46d59a" stroke-width="1.6"/>
+    <rect x="226" y="162" width="32" height="32" rx="8" fill="#1b1628"/>
+    <text x="242" y="182" fill="#46d59a" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="800" text-anchor="middle">4K</text>
+    <text x="268" y="172" fill="#f3f6f9" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="700">4K HDR · Dublado</text>
+    <text x="268" y="186" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="8.5">Torrentio · boa velocidade</text>
+    <rect x="352" y="166" width="60" height="18" rx="9" fill="#46d59a"/>
+    <text x="382" y="179" fill="#06251a" font-family="Segoe UI, system-ui, sans-serif" font-size="8" font-weight="800" text-anchor="middle">PLAY</text>
+
+    <rect x="216" y="216" width="208" height="56" rx="11" fill="#14101f" stroke="#201a32"/>
+    <rect x="226" y="228" width="32" height="32" rx="8" fill="#1b1628"/>
+    <text x="242" y="248" fill="#c4b5fd" font-family="Segoe UI, system-ui, sans-serif" font-size="8" font-weight="800" text-anchor="middle">1080</text>
+    <text x="268" y="238" fill="#f3f6f9" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600">1080p · Dublado</text>
+    <text x="268" y="252" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="8.5">FenixFlix · rápido</text>
+
+    <rect x="216" y="282" width="208" height="56" rx="11" fill="#14101f" stroke="#201a32"/>
+    <rect x="226" y="294" width="32" height="32" rx="8" fill="#1b1628"/>
+    <text x="242" y="314" fill="#c4b5fd" font-family="Segoe UI, system-ui, sans-serif" font-size="8" font-weight="800" text-anchor="middle">1080</text>
+    <text x="268" y="304" fill="#f3f6f9" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600">1080p · Legendado</text>
+    <text x="268" y="318" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="8.5">Torrentio · português</text>
+
+    <rect x="216" y="348" width="208" height="56" rx="11" fill="#14101f" stroke="#201a32"/>
+    <rect x="226" y="360" width="32" height="32" rx="8" fill="#1b1628"/>
+    <text x="242" y="380" fill="#c4b5fd" font-family="Segoe UI, system-ui, sans-serif" font-size="8" font-weight="800" text-anchor="middle">720</text>
+    <text x="268" y="370" fill="#f3f6f9" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600">720p · Dublado</text>
+    <text x="268" y="384" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="8.5">FenixFlix · leve</text>
+
+    <rect x="216" y="424" width="208" height="44" rx="10" fill="#14101f" stroke="#201a32"/>
+    <text x="232" y="442" fill="#c4b5fd" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700">DICA</text>
+    <text x="232" y="457" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="8.5">Se uma fonte travar, volte e escolha</text>
+    <text x="232" y="467" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="8.5">outra. Sempre tem mais de uma opção.</text>
+
+    <text x="320" y="486" fill="#7d7391" font-family="Segoe UI, system-ui, sans-serif" font-size="9" text-anchor="middle">Passo 3 · escolha a fonte e dê play</text>
+  </g>
+
+  <rect x="288" y="34" width="64" height="14" rx="7" fill="#14101f"/>
+</svg>

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="space" cx="50%" cy="45%" r="75%">
+      <stop offset="0" stop-color="#101a2e"/>
+      <stop offset="0.55" stop-color="#050811"/>
+      <stop offset="1" stop-color="#020307"/>
+    </radialGradient>
+    <radialGradient id="disk" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff5d6"/>
+      <stop offset="0.3" stop-color="#ffd38a"/>
+      <stop offset="0.62" stop-color="#ff9a4f"/>
+      <stop offset="1" stop-color="#ff5f22" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#8fd8ff"/>
+      <stop offset="0.55" stop-color="#4f8bff" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#4f8bff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <radialGradient id="vig" cx="50%" cy="42%" r="78%">
+      <stop offset="0.42" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.76"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="600" height="900" fill="url(#space)"/>
+
+  <g fill="#fff" opacity="0.8">
+    <circle cx="70" cy="90" r="1.6"/><circle cx="150" cy="180" r="1.2"/>
+    <circle cx="240" cy="60" r="1.8"/><circle cx="360" cy="130" r="1.4"/>
+    <circle cx="480" cy="70" r="2"/><circle cx="540" cy="200" r="1.3"/>
+    <circle cx="90" cy="300" r="1.4"/><circle cx="520" cy="340" r="1.6"/>
+    <circle cx="60" cy="520" r="1.3"/><circle cx="550" cy="560" r="1.5"/>
+    <circle cx="130" cy="700" r="1.2"/><circle cx="470" cy="740" r="1.4"/>
+    <circle cx="300" cy="50" r="1.2"/><circle cx="200" cy="390" r="1"/><circle cx="430" cy="430" r="1.1"/>
+  </g>
+
+  <ellipse cx="300" cy="420" rx="260" ry="120" fill="url(#halo)" opacity="0.5" filter="url(#glow)" transform="rotate(-8 300 420)"/>
+  <ellipse cx="300" cy="420" rx="230" ry="36" fill="url(#disk)" opacity="0.9" transform="rotate(-8 300 420)"/>
+  <ellipse cx="300" cy="420" rx="180" ry="24" fill="#ffd38a" opacity="0.5" filter="url(#soft)" transform="rotate(-8 300 420)"/>
+  <circle cx="300" cy="420" r="108" fill="#020307"/>
+  <circle cx="300" cy="420" r="108" fill="none" stroke="#ffb36b" stroke-width="5" opacity="0.8"/>
+  <ellipse cx="300" cy="420" rx="160" ry="18" fill="#ffcf9e" opacity="0.55" filter="url(#soft)" transform="rotate(-8 300 420)"/>
+
+  <g fill="#cfd8ff" opacity="0.4">
+    <circle cx="90" cy="640" r="1.3"/><circle cx="520" cy="660" r="1.2"/>
+    <circle cx="160" cy="760" r="1.4"/><circle cx="440" cy="800" r="1.1"/>
+    <circle cx="280" cy="830" r="1.2"/><circle cx="360" cy="700" r="1"/>
+  </g>
+
+  <g transform="translate(300 700)">
+    <circle cx="0" cy="-70" r="22" fill="#d9e2f0"/>
+    <rect x="-28" y="-48" width="56" height="78" rx="16" fill="#d9e2f0"/>
+    <path d="M-20 -34 h40 v26 h-40 z" fill="#22314a" opacity="0.85"/>
+    <path d="M-28 26 l-18 50 14 8 20 -42 z" fill="#d9e2f0"/>
+    <path d="M28 26 l18 50 -14 8 -20 -42 z" fill="#d9e2f0"/>
+    <path d="M-14 56 l-8 54 16 2 8 -50 z" fill="#d9e2f0"/>
+    <path d="M14 56 l8 54 -16 2 -8 -50 z" fill="#d9e2f0"/>
+    <path d="M-40 -90 l-12 -70 18 -4 14 66 z" fill="#9fb4d4" opacity="0.7"/>
+  </g>
+
+  <g stroke="#8fd8ff" stroke-width="2" fill="none" opacity="0.35">
+    <path d="M60 520 C160 470 220 540 300 500 C380 460 440 520 540 480"/>
+    <path d="M80 560 C180 510 240 580 320 540 C400 500 460 560 520 520"/>
+  </g>
+
+  <rect width="600" height="900" fill="url(#vig)"/>
+</svg>

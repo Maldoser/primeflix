@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="140 0 360 520" role="img" aria-labelledby="t4">
+  <title id="t4">iPhone com a AltStore PAL aberta e o aplicativo Stremio pronto para instalar</title>
+  <defs>
+    <linearGradient id="glow4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b5cf6" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="icon4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c4b5fd"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <clipPath id="screen4">
+      <rect x="200" y="28" width="240" height="464" rx="38"/>
+    </clipPath>
+    <filter id="shadow4" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#000" flood-opacity=".55"/>
+    </filter>
+  </defs>
+
+  <rect width="640" height="520" fill="#0b0814"/>
+  <circle cx="300" cy="120" r="170" fill="url(#glow4)"/>
+
+  <g filter="url(#shadow4)">
+    <rect x="190" y="18" width="260" height="484" rx="46" fill="#14101f" stroke="#2b2340" stroke-width="2"/>
+    <rect x="200" y="28" width="240" height="464" rx="38" fill="#08060f"/>
+  </g>
+
+  <g clip-path="url(#screen4)">
+    <rect x="200" y="28" width="240" height="464" fill="#08060f"/>
+
+    <rect x="282" y="40" width="76" height="20" rx="10" fill="#14101f"/>
+
+    <text x="216" y="74" fill="#f3f6f9" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700">9:41</text>
+    <text x="424" y="74" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="10" text-anchor="end">100%</text>
+
+    <text x="216" y="106" fill="#f3f6f9" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="800">AltStore PAL</text>
+    <text x="424" y="106" fill="#c4b5fd" font-family="Segoe UI, system-ui, sans-serif" font-size="9" text-anchor="end">loja alternativa</text>
+
+    <rect x="216" y="118" width="208" height="32" rx="16" fill="#1b1628" stroke="#2b2340"/>
+    <circle cx="232" cy="134" r="5.5" fill="none" stroke="#a49cb8" stroke-width="1.5"/>
+    <line x1="236" y1="138" x2="240" y2="142" stroke="#a49cb8" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="250" y="139" fill="#f3f6f9" font-family="Segoe UI, system-ui, sans-serif" font-size="11">Stremio</text>
+
+    <text x="216" y="174" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="9">Resultado</text>
+
+    <rect x="216" y="186" width="208" height="98" rx="14" fill="#14101f" stroke="#2b2340"/>
+    <rect x="228" y="200" width="48" height="48" rx="11" fill="url(#icon4)"/>
+    <text x="252" y="231" fill="#0a0614" font-family="Segoe UI, system-ui, sans-serif" font-size="22" font-weight="800" text-anchor="middle">S</text>
+
+    <text x="286" y="212" fill="#f3f6f9" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="700">Stremio</text>
+    <text x="286" y="228" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="9">Entretenimento · grátis</text>
+    <text x="286" y="242" fill="#46d59a" font-family="Segoe UI, system-ui, sans-serif" font-size="8.5">fonte oficial · verificada</text>
+
+    <rect x="286" y="252" width="126" height="20" rx="10" fill="#46d59a"/>
+    <text x="349" y="266" fill="#06251a" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="800" text-anchor="middle">INSTALAR</text>
+    <rect x="282" y="248" width="134" height="28" rx="14" fill="none" stroke="#46d59a" stroke-width="1.6" stroke-dasharray="5 4"/>
+
+    <rect x="216" y="298" width="208" height="96" rx="14" fill="#14101f" stroke="#201a32"/>
+    <text x="230" y="318" fill="#c4b5fd" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="800">ANTES DE INSTALAR</text>
+    <text x="230" y="336" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="8.5">1. iPhone com iOS 18 ou mais novo</text>
+    <text x="230" y="350" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="8.5">2. Estar no Brasil, Europa ou Japão</text>
+    <text x="230" y="364" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="8.5">3. Conta da App Store do Brasil</text>
+    <text x="230" y="380" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="8.5">4. Instalar a AltStore PAL primeiro</text>
+
+    <text x="320" y="430" fill="#f3f6f9" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" text-anchor="middle">Não está na App Store</text>
+    <text x="320" y="446" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="8.5" text-anchor="middle">A Apple não permite. O caminho oficial</text>
+    <text x="320" y="458" fill="#a49cb8" font-family="Segoe UI, system-ui, sans-serif" font-size="8.5" text-anchor="middle">no Brasil é a AltStore PAL.</text>
+
+    <text x="320" y="486" fill="#7d7391" font-family="Segoe UI, system-ui, sans-serif" font-size="9" text-anchor="middle">Passo 3 · instale o app pela AltStore</text>
+  </g>
+</svg>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Renovar acesso - Prime Flix</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Renove seu acesso Prime Flix em um clique.">
+  <meta name="theme-color" content="#07090d">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>
+          Prime Flix
+          <small>renovação</small>
+        </span>
+      </a>
+      <div class="header-actions">
+        <a class="btn btn-small btn-ghost" href="/">Ir ao site</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container trial-wrap">
+    <div class="trial-grid">
+      <section class="trial-copy">
+        <p class="eyebrow">Área do assinante</p>
+        <h1>Renove <em>em um clique</em>.</h1>
+        <p class="hero-lead">
+          Você veio de um link pessoal do Prime Flix. A conta já está
+          identificada — não precisa entrar, nem digitar senha. Escolha o plano
+          e gere o Pix.
+        </p>
+        <ul class="hero-badges">
+          <li class="hero-badge">Sem login</li>
+          <li class="hero-badge">Pix na hora</li>
+          <li class="hero-badge">Período somado ao atual</li>
+          <li class="hero-badge">Addons de volta na conta</li>
+        </ul>
+        <p class="trial-fine">
+          Assim que o pagamento é confirmado, o sistema estende o seu prazo e
+          reinstala os addons do site — sem você configurar nada.
+        </p>
+      </section>
+
+      <section class="trial-card renew-card" aria-label="Renovar assinatura">
+        <div id="renew-alert" class="alert hidden" role="alert"></div>
+
+        <div id="renew-loading" class="renew-state">
+          <div class="success-mark is-spin" aria-hidden="true">•</div>
+          <h2>Identificando sua conta...</h2>
+          <p class="panel-sub">Um instante.</p>
+        </div>
+
+        <div id="renew-blocked" class="renew-state hidden">
+          <h2>Não encontramos essa conta.</h2>
+          <p class="panel-sub" id="renew-blocked-text">
+            O link pode ter expirado ou a conta já foi encerrada.
+          </p>
+          <div class="form-actions">
+            <a class="btn btn-primary" href="/teste">Começar de novo</a>
+            <a class="btn btn-ghost" href="/#planos">Ver planos</a>
+          </div>
+        </div>
+
+        <div id="renew-content" class="hidden">
+          <div class="renew-identity">
+            <span class="renew-avatar" aria-hidden="true">P</span>
+            <div>
+              <strong id="renew-email">—</strong>
+              <small id="renew-plan-label">—</small>
+            </div>
+          </div>
+
+          <h2 id="renew-title">Carregando...</h2>
+          <p class="panel-sub" id="renew-subtitle"></p>
+
+          <div class="renew-status-row">
+            <div>
+              <span>Plano atual</span>
+              <strong id="renew-current-plan">—</strong>
+            </div>
+            <div>
+              <span id="renew-expiry-label">Válido até</span>
+              <strong id="renew-expiry">—</strong>
+            </div>
+          </div>
+
+          <div class="renew-plans" id="renew-plans" role="radiogroup" aria-label="Escolher plano"></div>
+
+          <div class="form-actions">
+            <button id="renew-submit" class="btn btn-primary btn-block" type="button">
+              Gerar Pix
+            </button>
+          </div>
+          <p class="hint" id="renew-note">
+            Escolha o plano acima. O Pix aparece na hora.
+          </p>
+
+          <div id="renew-payment" class="renew-payment hidden">
+            <h3>Pix gerado</h3>
+            <p class="panel-sub" id="pix-note"></p>
+            <div class="renew-pix">
+              <div>
+                <span>Chave Pix</span>
+                <strong id="pix-key">—</strong>
+              </div>
+              <div>
+                <span>Favorecido</span>
+                <strong id="pix-name">—</strong>
+              </div>
+              <div>
+                <span>Valor</span>
+                <strong id="pix-amount">—</strong>
+              </div>
+              <div>
+                <span>Identificação</span>
+                <strong id="pix-order">—</strong>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button id="pix-copy" class="btn btn-ghost" type="button">Copiar chave Pix</button>
+              <a id="pix-whats" class="btn btn-primary hidden" href="#" target="_blank" rel="noopener noreferrer">Enviar comprovante</a>
+            </div>
+            <p class="renew-poll" id="renew-poll">Aguardando a confirmação do pagamento...</p>
+          </div>
+
+          <div id="renew-success" class="renew-success hidden">
+            <div class="success-mark" aria-hidden="true">✓</div>
+            <h2>Pagamento confirmado.</h2>
+            <p class="panel-sub">
+              Seu acesso foi renovado até <strong id="renew-new-expiry">—</strong>.
+              Os addons do site já estão de volta na sua conta.
+            </p>
+            <div class="form-actions">
+              <a class="btn btn-primary" href="/">Voltar ao site</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        Prime Flix não é afiliado às plataformas de streaming mencionadas. Catálogos
+        e fontes de terceiros têm seus próprios termos de uso e podem mudar sem aviso.
+      </p>
+      <p>
+        <a href="/">Voltar ao início</a>
+        · <a href="https://www.stremio.com/tos" target="_blank" rel="noopener noreferrer">Termos de uso</a>
+        · <a href="https://www.stremio.com/privacy" target="_blank" rel="noopener noreferrer">Privacidade</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="/assets/renovar.js" type="module"></script>
+</body>
+</html>

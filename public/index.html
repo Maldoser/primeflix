@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prime Flix - sua conta pronta com as suas preferências</title>
+  <meta name="description" content="Crie sua conta Prime Flix, escolha o que quer assistir e receba tudo configurado de uma vez. Sem tutorial e sem configurar um por um.">
+  <meta name="theme-color" content="#07090d">
+  <meta property="og:title" content="Prime Flix - conta + preferências em 3 passos">
+  <meta property="og:description" content="Crie a conta, escolha as qualidades e receba tudo configurado de uma vez.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>
+          Prime Flix
+          <small>conta + preferências</small>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Navegação">
+        <a class="nav-link" href="#como-funciona">Como funciona</a>
+        <a class="nav-link" href="#catalogo">Catálogo</a>
+        <a class="nav-link" href="#planos">Planos</a>
+        <a class="nav-link" href="/tutoriais">Tutoriais</a>
+        <a class="nav-link" href="#duvidas">Dúvidas</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-small btn-ghost header-optional" href="/teste">Teste grátis</a>
+        <a class="btn btn-small btn-primary" href="#planos">Começar agora</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="container hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Pronto em 3 passos</p>
+        <h1>Seu cinema particular,<br><em>em qualquer tela</em>.</h1>
+        <p class="hero-lead">
+          iPhone, Android, TV, computador ou navegador web. Escolha os catálogos que
+          quiser — anime, +18, filmes antigos — e assista a tudo em um só lugar.
+          Rápido, fácil e sem complicação.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#planos">Escolher meu plano</a>
+          <a class="btn btn-ghost" href="/teste">Testar grátis</a>
+          <a class="btn btn-ghost" href="#como-funciona">Ver como funciona</a>
+        </div>
+        <ul class="hero-badges">
+          <li class="hero-badge">A conta fica no seu e-mail</li>
+          <li class="hero-badge">Sua senha não é guardada</li>
+          <li class="hero-badge">Funciona em qualquer tela</li>
+          <li class="hero-badge">Você escolhe os catálogos</li>
+          <li class="hero-badge">Vários aparelhos e pessoas na mesma conta</li>
+        </ul>
+      </div>
+
+      <aside class="hero-card" aria-label="Exemplo de preferências">
+        <div class="mock-top">
+          <span class="mock-title">Prime Flix - preferências</span>
+          <span class="mock-version">PRONTO</span>
+        </div>
+        <div class="mock-screen">
+          <div class="mock-label">Suas escolhas</div>
+          <div class="mock-addon accent-conteudo">
+            <span class="dot"></span>
+            <span>
+              <strong>Qualidade</strong>
+              <small>4K, 1080p e 720p</small>
+            </span>
+            <span class="mock-check">OK</span>
+          </div>
+          <div class="mock-addon accent-fontes">
+            <span class="dot"></span>
+            <span>
+              <strong>Áudio</strong>
+              <small>dublado e legendado</small>
+            </span>
+            <span class="mock-check">OK</span>
+          </div>
+          <div class="mock-addon accent-canais">
+            <span class="dot"></span>
+            <span>
+              <strong>Catálogos</strong>
+              <small>anime, +18, antigos e mais</small>
+            </span>
+            <span class="mock-check">OK</span>
+          </div>
+        </div>
+        <div class="mock-progress">
+          <div class="mock-bar"><span></span></div>
+          <span>82% pronto</span>
+        </div>
+      </aside>
+    </section>
+
+    <section class="container section continue-section" id="continuar">
+      <div class="continue-panel">
+        <div class="continue-copy">
+          <p class="eyebrow">Continue de onde parou</p>
+          <h2>Continue de onde parou.<br><em>Sem perder nada.</em></h2>
+          <p class="continue-lead">
+            Todos os filmes, séries e lançamentos em um só lugar. Todos os streams
+            reunidos na mesma tela por um valor muito baixo — e o episódio retomando
+            exatamente do minuto em que você parou, no celular, na TV, no computador
+            ou no navegador.
+          </p>
+          <ul class="continue-points">
+            <li>Todos os filmes e lançamentos disponíveis</li>
+            <li>Todos os streams em um lugar só, por um valor muito baixo</li>
+            <li>Comece grátis e continue de onde parou em qualquer tela</li>
+            <li>Use em vários celulares e compartilhe com quem quiser</li>
+          </ul>
+          <p class="continue-tag">Diferente do padrão: tudo em um só app, sem complicação.</p>
+          <div class="continue-actions">
+            <a class="btn btn-primary" href="/teste">Testar grátis</a>
+            <a class="btn btn-ghost" href="#planos">Ver planos</a>
+          </div>
+        </div>
+
+        <div class="continue-visual">
+          <div class="resume-device">
+            <figure class="resume-shot">
+              <div class="resume-shot-bar">
+                <span class="resume-shot-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="resume-shot-title">Prime Flix · Continue assistindo</span>
+                <span class="resume-shot-badge">TELA REAL</span>
+              </div>
+              <picture>
+                <source media="(max-width: 760px)" srcset="/assets/streamer/streamer-2-mobile.jpg">
+                <img
+                  src="/assets/streamer/streamer-2.jpg"
+                  alt="Tela real do app com a seção Continue assistindo e o episódio retomando do minuto em que parou"
+                  loading="lazy"
+                >
+              </picture>
+              <figcaption>
+                <span>Retoma no mesmo minuto em qualquer tela</span>
+              </figcaption>
+            </figure>
+
+            <div class="resume-phone" aria-hidden="true">
+              <span class="resume-phone-notch"></span>
+              <span class="resume-phone-screen">
+                <img src="/assets/streamer/streamer-2-phone.jpg" alt="">
+              </span>
+              <span class="resume-phone-label">celular</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="container section catalog-section" id="catalogo">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Dentro do app</p>
+          <h2>Um catálogo que parece cinema.</h2>
+        </div>
+        <p>Filmes, séries e lançamentos organizados para você escolher e assistir sem perder tempo.</p>
+      </div>
+
+      <div class="catalog-scroll" id="catalog-scroll">
+        <div class="catalog-sticky">
+          <div class="real-app">
+            <div class="real-app-bar">
+              <span class="real-app-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="real-app-title">Prime Flix · dentro do app</span>
+              <span class="real-app-badge">REAL</span>
+            </div>
+
+            <div class="real-app-screen">
+              <div class="real-app-track" id="real-app-track">
+                <picture class="real-app-slide" data-slide="0">
+                  <source media="(max-width: 760px)" srcset="/assets/streamer/catalog-new-1-mobile.jpg">
+                  <img
+                    src="/assets/streamer/catalog-new-1.jpg"
+                    alt="Tela real do app com catálogo de filmes e o painel do título selecionado"
+                    loading="eager"
+                  >
+                </picture>
+                <picture class="real-app-slide" data-slide="1">
+                  <source media="(max-width: 760px)" srcset="/assets/streamer/catalog-new-2-mobile.jpg">
+                  <img
+                    src="/assets/streamer/catalog-new-2.jpg"
+                    alt="Tela real do app com catálogo de séries e o painel do título selecionado"
+                    loading="lazy"
+                  >
+                </picture>
+                <picture class="real-app-slide" data-slide="2">
+                  <source media="(max-width: 760px)" srcset="/assets/streamer/catalog-new-3-mobile.jpg">
+                  <img
+                    src="/assets/streamer/catalog-new-3.jpg"
+                    alt="Tela real do app com catálogo de animações e o painel do título selecionado"
+                    loading="lazy"
+                  >
+                </picture>
+                <picture class="real-app-slide" data-slide="3">
+                  <source media="(max-width: 760px)" srcset="/assets/streamer/catalog-new-4-mobile.jpg">
+                  <img
+                    src="/assets/streamer/catalog-new-4.jpg"
+                    alt="Tela real do app com a página de detalhes de um filme"
+                    loading="lazy"
+                  >
+                </picture>
+                <picture class="real-app-slide" data-slide="4">
+                  <source media="(max-width: 760px)" srcset="/assets/streamer/catalog-new-5-mobile.jpg">
+                  <img
+                    src="/assets/streamer/catalog-new-5.jpg"
+                    alt="Tela real do app com a página de detalhes de outro filme"
+                    loading="lazy"
+                  >
+                </picture>
+              </div>
+            </div>
+
+            <div class="real-app-foot">
+              <p class="real-app-note">Telas reais do app. Role para ver o catálogo passando. Catálogo e disponibilidade podem variar.</p>
+              <div class="catalog-progress" aria-hidden="true"><span></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="catalog-cta">
+        <div>
+          <strong>Quer esse catálogo na sua tela?</strong>
+          <span>Escolha um plano e receba tudo configurado em minutos.</span>
+        </div>
+        <a class="btn btn-primary" href="#planos">Escolher meu plano</a>
+      </div>
+    </section>
+
+    <section class="container section customize-section" id="personalizar">
+      <div class="customize-panel">
+        <div class="customize-copy">
+          <p class="eyebrow">Do seu jeito</p>
+          <h2>Você escolhe o que aparece <em>na sua tela</em>.</h2>
+          <p class="customize-lead">
+            Quer anime? Coloca. Quer conteúdo +18? Coloca. Quer só filmes antigos?
+            Também. Você adiciona e remove catálogos quando quiser e monta o app
+            com as suas escolhas.
+          </p>
+          <ul class="continue-points customize-points">
+            <li>Anime, +18, filmes antigos, novelas e lançamentos</li>
+            <li>Você liga e desliga o que quer ver, sem complicação</li>
+            <li>Pode mudar as escolhas depois, quando quiser</li>
+          </ul>
+          <p class="customize-soon">
+            <span class="customize-soon-label">Em breve</span>
+            Canais ao vivo chegam em uma próxima atualização.
+          </p>
+        </div>
+
+        <div class="choices-card" aria-label="Exemplo de catálogos que o cliente pode escolher">
+          <div class="choices-head">
+            <strong>Seus catálogos</strong>
+            <span>você escolhe</span>
+          </div>
+          <div class="choice is-on">
+            <span class="choice-box">✓</span>
+            <span class="choice-name">Anime</span>
+            <span class="choice-tag">ativo</span>
+          </div>
+          <div class="choice is-on">
+            <span class="choice-box">✓</span>
+            <span class="choice-name">+18</span>
+            <span class="choice-tag">ativo</span>
+          </div>
+          <div class="choice is-on">
+            <span class="choice-box">✓</span>
+            <span class="choice-name">Filmes antigos</span>
+            <span class="choice-tag">ativo</span>
+          </div>
+          <div class="choice is-on">
+            <span class="choice-box">✓</span>
+            <span class="choice-name">Novelas e lançamentos</span>
+            <span class="choice-tag">ativo</span>
+          </div>
+          <div class="choice is-soon">
+            <span class="choice-box">+</span>
+            <span class="choice-name">Canais ao vivo</span>
+            <span class="choice-tag soon">Em breve</span>
+          </div>
+          <p class="choices-foot">
+            Exemplo. Você configura as opções da sua conta e muda quando quiser.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="container section" id="planos">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Planos</p>
+          <h2>Escolha o que faz sentido pra você.</h2>
+        </div>
+        <p>Escolha pagar mês a mês ou economizar no anual. A conta base continua gratuita.</p>
+      </div>
+      <div id="plan-grid" class="plans-grid" aria-live="polite">
+        <p class="muted">Carregando planos...</p>
+      </div>
+      <p class="trial-note">
+        Ainda em dúvida? <a href="/teste">Comece um teste grátis</a>.
+        Sem cartão: você só informa o e-mail e recebe uma senha na hora.
+      </p>
+    </section>
+
+    <section class="container section" id="como-funciona">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Como funciona</p>
+          <h2>Três passos. Simples assim.</h2>
+        </div>
+        <p>O site cria sua conta, aplica suas preferências e deixa tudo pronto para assistir.</p>
+      </div>
+      <div class="steps-grid">
+        <article class="step-card">
+          <span class="step-num">1</span>
+          <h3>Crie sua conta</h3>
+          <p>
+            Você escolhe e-mail e senha aqui mesmo. A conta é criada no seu nome
+            e continua sendo sua.
+          </p>
+        </article>
+        <article class="step-card">
+          <span class="step-num">2</span>
+          <h3>Diga o que quer assistir</h3>
+          <p>
+            Marque 4K, 1080p, dublado, legendado, catálogos e filtros. As opções
+            aparecem na tela e valem para todo o conteúdo do plano.
+          </p>
+        </article>
+        <article class="step-card">
+          <span class="step-num">3</span>
+          <h3>Agora é só usar</h3>
+          <p>
+            Está tudo pronto e já está funcional. Abra o app na TV, no celular,
+            no computador ou no navegador, entre com seu e-mail e comece a assistir.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="container section" id="duvidas">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Dúvidas</p>
+          <h2>O que todo mundo pergunta.</h2>
+        </div>
+      </div>
+      <div class="faq">
+        <details class="faq-item">
+          <summary>A conta é minha mesmo?</summary>
+          <p>
+            Sim. Ela é criada com o seu e-mail e a sua senha. Você pode trocar a
+            senha, sair ou apagar a conta quando quiser. O site não guarda a senha.
+          </p>
+        </details>
+        <details class="faq-item">
+          <summary>Vocês guardam meus dados?</summary>
+          <p>
+            A senha nunca é gravada. Durante a instalação o site usa uma chave de
+            acesso criptografada em um cookie que expira em uma hora. Em assinaturas
+            ativas, essa chave fica guardada criptografada para o site conseguir
+            renovar, suspender e reativar o acesso sem pedir sua senha de novo.
+            Você pode apagar a conta quando quiser.
+          </p>
+        </details>
+        <details class="faq-item">
+          <summary>Preciso pagar alguma coisa para usar o app?</summary>
+          <p>
+            Não. A conta base é gratuita. O valor do plano é pela configuração
+            assistida: conta criada e preferências aplicadas no mesmo lugar.
+          </p>
+        </details>
+        <details class="faq-item">
+          <summary>Como funciona o teste grátis?</summary>
+          <p>
+            Você informa só o e-mail e o site cria a conta com uma senha gerada
+            na hora. O teste dura o período informado na página de teste e não pede cartão. Se você não assinar
+            até o fim, a conta é encerrada e os addons são removidos.
+          </p>
+        </details>
+        <details class="faq-item">
+          <summary>Como renovo meu plano?</summary>
+          <p>
+            Antes de vencer, o próprio app mostra um aviso de renovação com a data.
+            Você também pode renovar a qualquer momento pelo link da sua conta. O
+            pagamento é por Pix e, assim que confirmado, o acesso é renovado na
+            mesma conta, sem perder os catálogos que você escolheu. Se o plano
+            vencer sem pagamento, o acesso é suspenso na hora; quando você renovar,
+            ele volta.
+          </p>
+        </details>
+        <details class="faq-item">
+          <summary>Funciona em quais aparelhos?</summary>
+          <p>
+            Funciona no iPhone, Android, TV, computador e direto no navegador web.
+            Entre com o e-mail e a senha que você criou aqui. Tudo fica vinculado
+            à conta.
+          </p>
+        </details>
+        <details class="faq-item">
+          <summary>Posso usar a mesma conta em vários aparelhos e compartilhar?</summary>
+          <p>
+            Sim. A mesma conta pode ser usada em vários celulares, TVs e computadores,
+            inclusive por pessoas diferentes. Você pode compartilhar o acesso com
+            quem quiser, usando o mesmo e-mail e senha. Por segurança, compartilhe
+            apenas com pessoas de confiança.
+          </p>
+        </details>
+        <details class="faq-item">
+          <summary>Posso escolher o que aparece no app?</summary>
+          <p>
+            Sim. Você configura os catálogos que quer ver: anime, +18, filmes antigos,
+            novelas, lançamentos e muito mais. Pode adicionar, remover ou mudar as
+            escolhas depois, quando quiser. Os canais ao vivo chegam em uma próxima
+            atualização.
+          </p>
+        </details>
+        <details class="faq-item">
+          <summary>Tem suporte?</summary>
+          <p>
+            Durante o beta, o suporte é feito pelo contato que te enviou o acesso.
+            Ele ajuda com a conta, a instalação e o acesso no celular, na TV ou no
+            computador.
+          </p>
+        </details>
+        <details class="faq-item">
+          <summary>E se eu já tiver conta?</summary>
+          <p>
+            No passo 1 existe a aba "Já tenho conta". Entre com o e-mail e a senha
+            da sua conta. O pagamento só é pedido antes de aplicar as preferências.
+          </p>
+        </details>
+        <details class="faq-item">
+          <summary>Essas fontes são de vocês?</summary>
+          <p>
+            Não. Os catálogos e as fontes vêm de projetos de terceiros, com seus
+            próprios termos e disponibilidade. O site apenas aplica as opções que
+            você escolheu na sua conta.
+          </p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        Prime Flix não é afiliado às plataformas de streaming mencionadas. Catálogos
+        e fontes de terceiros têm seus próprios termos de uso e podem mudar sem aviso.
+      </p>
+      <p>
+        <a href="/tutoriais">Tutoriais</a> · Feito para deixar a configuração simples.
+      </p>
+      <p class="footer-legal">
+        <a href="https://www.stremio.com/tos" target="_blank" rel="noopener noreferrer">Termos de uso</a>
+        · <a href="https://www.stremio.com/privacy" target="_blank" rel="noopener noreferrer">Privacidade</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="/assets/app.js" type="module"></script>
+  <script src="/assets/catalog.js" defer></script>
+</body>
+</html>
