@@ -1,0 +1,47 @@
+[
+  {
+    "family": "Anton",
+    "weight": "400",
+    "slug": "Anton-400.woff2"
+  },
+  {
+    "family": "Archivo",
+    "weight": "700",
+    "slug": "Archivo-700.woff2"
+  },
+  {
+    "family": "Archivo",
+    "weight": "800",
+    "slug": "Archivo-800.woff2"
+  },
+  {
+    "family": "Instrument Sans",
+    "weight": "700",
+    "slug": "InstrumentSans-700.woff2"
+  },
+  {
+    "family": "Manrope",
+    "weight": "700",
+    "slug": "Manrope-700.woff2"
+  },
+  {
+    "family": "Manrope",
+    "weight": "800",
+    "slug": "Manrope-800.woff2"
+  },
+  {
+    "family": "Outfit",
+    "weight": "700",
+    "slug": "Outfit-700.woff2"
+  },
+  {
+    "family": "Outfit",
+    "weight": "800",
+    "slug": "Outfit-800.woff2"
+  },
+  {
+    "family": "Space Grotesk",
+    "weight": "700",
+    "slug": "SpaceGrotesk-700.woff2"
+  }
+]
