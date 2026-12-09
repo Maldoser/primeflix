@@ -54,18 +54,29 @@ export async function checkAddonHealth({ log = true } = {}) {
     try {
       const manifest = await fetchManifest(target.url, { timeout: PROBE_TIMEOUT_MS });
       const latencyMs = Date.now() - started;
+      const version =
+        typeof manifest?.version === 'string' && manifest.version.trim()
+          ? manifest.version.trim().slice(0, 40)
+          : null;
       const health = store.recordAddonHealth({
         key: target.key,
         title: target.title,
         url: target.url,
         ok: true,
-        latencyMs
+        latencyMs,
+        version
       });
+      if (health.changed && log) {
+        console.log(`[saude] ${target.key} atualizado para v${version}`);
+      }
       results.push({
         ...target,
         name: manifest?.name || target.title,
         ok: true,
         latencyMs,
+        version: health.version,
+        versionChangedAt: health.changed ? Date.now() : null,
+        changed: health.changed,
         failures: health.failures,
         checkedAt: Date.now()
       });
@@ -143,6 +154,9 @@ export function addonHealthReport() {
       state: !row ? 'unknown' : row.ok ? 'online' : failures >= FAILURES_TO_ALERT ? 'down' : 'wobbly',
       failures,
       latencyMs: row?.latency_ms ?? null,
+      version: row?.version || null,
+      versionChangedAt: row?.version_changed_at || null,
+      previousVersion: row?.previous_version || null,
       error: row?.error || null,
       checkedAt: row?.checked_at || null,
       lastOkAt: row?.last_ok_at || null

@@ -1971,8 +1971,24 @@ function initAdmin() {
 
     healthRoot.replaceChildren(
       ...addons.map((addon) => {
+        const fresh =
+          addon.versionChangedAt && Date.now() - addon.versionChangedAt < 24 * 60 * 60 * 1000;
+        const versionNote = !addon.version
+          ? 'versão não informada pelo addon'
+          : fresh
+            ? `atualizada em ${formatAdminDate(addon.versionChangedAt)}${
+                addon.previousVersion ? ` · antes v${addon.previousVersion}` : ''
+              }`
+            : addon.versionChangedAt
+              ? `sem mudança desde ${formatAdminDate(addon.versionChangedAt)}`
+              : 'primeira leitura';
+
         const details = [
           el('strong', { text: addon.title }),
+          el('small', { class: `addon-version${fresh ? ' is-fresh' : ''}` }, [
+            el('b', { text: addon.version ? `v${addon.version}` : 'v?' }),
+            el('span', { text: versionNote })
+          ]),
           el('small', {
             text:
               (addon.latencyMs !== null
