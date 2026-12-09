@@ -50,6 +50,17 @@ import {
   addonHealthReport,
   startAddonHealthMonitor
 } from './health.js';
+import { reapplyAddonCollection, addonSignature } from './reapply.js';
+import {
+  adminAuthEnabled,
+  buildSessionCookie,
+  checkCredentials,
+  clearFailures,
+  clearSessionCookie,
+  hasValidSession,
+  isBlocked,
+  registerFailure
+} from './adminAuth.js';
 import {
   ensureRenewalAddon,
   renewalEmailFromToken,
@@ -212,6 +223,14 @@ function requireAdmin(req) {
     received.length === expected.length &&
     crypto.timingSafeEqual(received, expected)
   );
+}
+
+function adminIp(req) {
+  const forwarded = req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim();
+  }
+  return req.socket?.remoteAddress || 'desconhecido';
 }
 
 async function serveStatic(req, res, relativePath) {
@@ -786,6 +805,21 @@ async function handleAdminAddonHealthCheck(req, res) {
   return sendJson(res, 200, { addons: addonHealthReport() });
 }
 
+async function handleAdminReapply(req, res, { dryRun }) {
+  if (!requireAdmin(req)) return sendJson(res, 401, { error: 'Token inválido.' });
+  try {
+    const report = await reapplyAddonCollection({ dryRun });
+    if (!dryRun) {
+      store.setMeta('reapply_signature', addonSignature());
+    }
+    return sendJson(res, 200, report);
+  } catch (error) {
+    return sendJson(res, 500, {
+      error: error?.message || 'Não foi possível reaplicar os addons.'
+    });
+  }
+}
+
 /* ---------- addon de renovacao ---------- */
 
 function sendAddonJson(res, status, payload) {
@@ -1179,12 +1213,52 @@ const server = http.createServer(async (req, res) => {
       return handleAdminSubscriptions(req, res);
     }
 
+    if (pathname === '/api/admin/session' && req.method === 'GET') {
+      return sendJson(res, 200, {
+        enabled: adminAuthEnabled(),
+        authenticated: hasValidSession(req)
+      });
+    }
+
+    if (pathname === '/api/admin/login' && req.method === 'POST') {
+      const ip = adminIp(req);
+      const blockedFor = isBlocked(ip);
+      if (blockedFor) {
+        return sendJson(res, 429, {
+          error: `Muitas tentativas. Tente de novo em ${blockedFor} minuto(s).`
+        });
+      }
+
+      const body = await readJson(req);
+      if (!checkCredentials(body?.user, body?.password)) {
+        registerFailure(ip);
+        return sendJson(res, 401, { error: 'Login ou senha incorretos.' });
+      }
+
+      clearFailures(ip);
+      res.setHeader('set-cookie', buildSessionCookie());
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (pathname === '/api/admin/logout' && req.method === 'POST') {
+      res.setHeader('set-cookie', clearSessionCookie());
+      return sendJson(res, 200, { ok: true });
+    }
+
     if (pathname === '/api/admin/addons/health' && req.method === 'GET') {
       return handleAdminAddonHealth(req, res);
     }
 
     if (pathname === '/api/admin/addons/health/check' && req.method === 'POST') {
       return await handleAdminAddonHealthCheck(req, res);
+    }
+
+    if (pathname === '/api/admin/reapply' && req.method === 'GET') {
+      return await handleAdminReapply(req, res, { dryRun: true });
+    }
+
+    if (pathname === '/api/admin/reapply' && req.method === 'POST') {
+      return await handleAdminReapply(req, res, { dryRun: false });
     }
 
     if (
@@ -1244,8 +1318,11 @@ const server = http.createServer(async (req, res) => {
       if (pathname === '/tutoriais' || pathname === '/tutoriais/') {
         return await serveStatic(req, res, 'tutoriais.html');
       }
-      if (pathname === '/admin' || pathname === '/admin/') {
-        return await serveStatic(req, res, 'admin.html');
+      if (pathname === '/admin' || pathname === '/admin/' || pathname === '/admin.html') {
+        if (!adminAuthEnabled() || hasValidSession(req)) {
+          return await serveStatic(req, res, 'admin.html');
+        }
+        return await serveStatic(req, res, 'admin-login.html');
       }
       if (pathname === '/renovar' || pathname.startsWith('/renovar/')) {
         return await serveStatic(req, res, 'renovar.html');

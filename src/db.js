@@ -77,6 +77,12 @@ db.exec(`
     consecutive_failures INTEGER NOT NULL DEFAULT 0,
     last_ok_at INTEGER
   );
+
+  CREATE TABLE IF NOT EXISTS meta (
+    key TEXT PRIMARY KEY,
+    value TEXT,
+    updated_at INTEGER NOT NULL
+  );
 `);
 
 /** Adiciona uma coluna nova sem quebrar bancos que ja existem. */
@@ -152,6 +158,12 @@ const stmts = {
   ),
   listAddonHealth: db.prepare(
     'SELECT * FROM addon_health ORDER BY ok ASC, consecutive_failures DESC, title ASC'
+  ),
+
+  getMeta: db.prepare('SELECT value FROM meta WHERE key = ?'),
+  setMeta: db.prepare(
+    'INSERT INTO meta (key, value, updated_at) VALUES (?, ?, ?) ' +
+      'ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
   ),
 
   insertSubscription: db.prepare(
@@ -436,4 +448,13 @@ export function recordAddonHealth({
 
 export function listAddonHealth() {
   return stmts.listAddonHealth.all();
+}
+
+export function getMeta(key) {
+  const row = stmts.getMeta.get(String(key));
+  return row?.value ?? null;
+}
+
+export function setMeta(key, value) {
+  stmts.setMeta.run(String(key), value == null ? null : String(value), Date.now());
 }

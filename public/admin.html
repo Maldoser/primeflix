@@ -20,6 +20,7 @@
         </span>
       </a>
       <a class="btn btn-small btn-ghost" href="/">Voltar ao site</a>
+      <button id="admin-logout" class="btn btn-small btn-ghost" type="button">Sair</button>
     </div>
   </header>
 
@@ -153,6 +154,29 @@
         <button id="health-refresh" class="btn btn-ghost" type="button">Verificar agora</button>
       </div>
       <div id="health-root" class="trials"></div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <h2>Atualizar endereços dos addons</h2>
+        <span class="hint" id="reapply-mode">manual</span>
+      </div>
+      <p class="hint">
+        Use só quando o <strong>endereço</strong> de um addon mudar (troca de domínio,
+        correção de configuração). Quando o addon só lança versão nova, não precisa:
+        ela já chega sozinha no app do cliente.
+      </p>
+      <p class="hint">
+        Exemplo: o FenixFlix saiu de <code>fenixflix.fenixhub.online</code> e foi para
+        outro domínio. Todo cliente com o endereço antigo fica sem catálogo. Aqui você
+        troca o endereço nas contas ativas de uma vez, sem pedir senha pra ninguém.
+        Os addons que o cliente instalou por conta própria ficam intactos.
+      </p>
+      <div class="form-actions">
+        <button id="reapply-preview" class="btn btn-ghost" type="button">Ver o que mudaria</button>
+        <button id="reapply-run" class="btn btn-primary" type="button">Trocar nas contas ativas</button>
+      </div>
+      <div id="reapply-result" class="trials"></div>
     </section>
 
     <section class="admin-card">

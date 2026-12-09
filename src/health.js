@@ -1,6 +1,7 @@
 import { config } from './config.js';
 import { addonCatalog, buildAddon, defaultConfigFor } from './catalog.js';
 import { fetchManifest } from './stremio.js';
+import { maybeAutoReapply } from './reapply.js';
 import * as store from './db.js';
 
 /** Addons que o site instala e que precisam de vigilancia. */
@@ -126,16 +127,19 @@ export async function checkAddonHealth({ log = true } = {}) {
   return { checkedAt: Date.now(), addons: results };
 }
 
-/** Roda na subida e a cada 5 minutos. */
+/** Roda na subida e a cada 1 hora. */
 export function startAddonHealthMonitor() {
-  checkAddonHealth().catch((error) =>
-    console.error('[saude] checagem inicial:', error?.message || error)
-  );
+  const run = () =>
+    checkAddonHealth()
+      .then(() => maybeAutoReapply())
+      .catch((error) =>
+        console.error('[saude] checagem inicial:', error?.message || error)
+      );
+
+  run();
 
   const timer = setInterval(() => {
-    checkAddonHealth().catch((error) =>
-      console.error('[saude] checagem:', error?.message || error)
-    );
+    run();
   }, HEALTH_INTERVAL_MS);
   timer.unref();
   return timer;

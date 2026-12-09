@@ -1,0 +1,179 @@
+import { decrypt } from './crypto.js';
+import { getAddonCollection, setAddonCollection } from './stremio.js';
+import { buildAddon, defaultConfigFor } from './catalog.js';
+import * as store from './db.js';
+
+/** Addons que o site instala e que podem ser trocados em lote. */
+const MANAGED_KEYS = ['conteudo', 'catalogos', 'fontes', 'adulto'];
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function managedByHost() {
+  const map = new Map();
+  for (const key of MANAGED_KEYS) {
+    try {
+      const url = buildAddon(key, defaultConfigFor(key)).manifestUrl;
+      map.set(new URL(url).host, { key, url });
+    } catch {
+      /* definicao invalida: ignora */
+    }
+  }
+  return map;
+}
+
+function authKeyOf(subscription) {
+  if (!subscription?.auth_key_encrypted) return null;
+  try {
+    return decrypt(subscription.auth_key_encrypted);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Monta a nova colecao: troca somente os addons do site pelo endereco atual,
+ * mantendo intactos os addons que o cliente instalou por conta propria.
+ * Addon que o cliente removeu nao volta.
+ */
+export function planCollection(collection) {
+  const hosts = managedByHost();
+  const seen = new Set();
+  const next = [];
+  const swaps = [];
+
+  for (const addon of collection) {
+    const url = addon?.transportUrl || addon?.url || '';
+    let host = '';
+    try {
+      host = new URL(url).host;
+    } catch {
+      host = '';
+    }
+
+    const managed = hosts.get(host);
+    if (managed) {
+      if (url !== managed.url) swaps.push({ key: managed.key, from: url, to: managed.url });
+      if (seen.has(managed.url)) continue;
+      seen.add(managed.url);
+      next.push({ ...addon, transportUrl: managed.url, url: managed.url });
+      continue;
+    }
+
+    if (seen.has(url)) continue;
+    seen.add(url);
+    next.push(addon);
+  }
+
+  return { addons: next, changed: swaps.length, swaps };
+}
+
+/**
+ * Reaplica os addons do site nas assinaturas ativas.
+ * dryRun: so mostra o que mudaria, sem escrever nada.
+ */
+export async function reapplyAddonCollection({ dryRun = false, onProgress = null } = {}) {
+  const subscriptions = store
+    .listSubscriptions()
+    .filter((item) => item.status === 'active');
+
+  const report = {
+    dryRun,
+    auto: String(process.env.AUTO_REAPPLY || '').toLowerCase() === 'true',
+    urls: managedAddonUrls(),
+    total: subscriptions.length,
+    skipped: [],
+    updated: [],
+    unchanged: [],
+    failed: []
+  };
+
+  for (const subscription of subscriptions) {
+    const authKey = authKeyOf(subscription);
+    if (!authKey) {
+      report.skipped.push({ email: subscription.email, reason: 'sem chave guardada' });
+      continue;
+    }
+
+    try {
+      const collection = await getAddonCollection(authKey);
+      const plan = planCollection(collection.addons);
+
+      if (!plan.changed) {
+        report.unchanged.push({ email: subscription.email, addons: plan.addons.length });
+        continue;
+      }
+
+      if (!dryRun) {
+        await setAddonCollection(authKey, plan.addons);
+        store.markSubscriptionError(subscription.email, null);
+      }
+
+      report.updated.push({
+        email: subscription.email,
+        changed: plan.changed,
+        addons: plan.addons.length,
+        swaps: plan.swaps
+      });
+      if (onProgress) onProgress(report);
+      // Uma conta por vez, com respiro, para nao derrubar a API.
+      if (!dryRun) await sleep(1200);
+    } catch (error) {
+      const message = error?.message || String(error);
+      report.failed.push({ email: subscription.email, error: message });
+      if (!dryRun) {
+        store.markSubscriptionError(subscription.email, `Reaplicar: ${message}`);
+      }
+    }
+  }
+
+  if (!dryRun) {
+    console.log(
+      `[reaplicar] ${report.updated.length} atualizada(s), ` +
+        `${report.unchanged.length} sem mudanca, ${report.failed.length} falha(s)`
+    );
+  }
+
+  return report;
+}
+
+export function managedAddonUrls() {
+  const hosts = managedByHost();
+  return [...hosts.values()].map((item) => item.url);
+}
+
+export function addonSignature() {
+  return managedAddonUrls().join('|');
+}
+
+/**
+ * Roda sozinho quando o endereco dos addons do site muda (mudanca de codigo,
+ * troca de host, addon novo). Mudanca de versao do manifesto nao conta:
+ * nesse caso o cliente ja recebe a versao nova sem reinstalar nada.
+ */
+export async function maybeAutoReapply() {
+  if (String(process.env.AUTO_REAPPLY || '').toLowerCase() !== 'true') {
+    return { skipped: 'auto desligado' };
+  }
+
+  const signature = addonSignature();
+  const last = store.getMeta('reapply_signature');
+  if (last === signature) return { skipped: 'sem mudanca de endereco' };
+
+  // Nao mexe em conta nenhuma se a maioria dos addons esta fora do ar.
+  const health = store.listAddonHealth();
+  const down = health.filter((item) => !item.ok && item.consecutive_failures >= 2);
+  if (down.length > 1) {
+    console.log(`[reaplicar] adiado: ${down.length} addons fora do ar`);
+    return { skipped: 'addons fora do ar' };
+  }
+
+  const report = await reapplyAddonCollection({ dryRun: false });
+  if (report.failed.length === 0) {
+    store.setMeta('reapply_signature', signature);
+  } else {
+    console.error(
+      `[reaplicar] mantido pendente: ${report.failed.length} falha(s)`
+    );
+  }
+  return report;
+}

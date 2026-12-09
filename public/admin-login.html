@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar - Prime Flix</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#07090d">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/admin-login.css">
+</head>
+<body>
+  <main class="gate">
+    <section class="gate-card">
+      <div class="gate-brand">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>
+          Prime Flix
+          <small>painel interno</small>
+        </span>
+      </div>
+
+      <h1>Entrar no painel</h1>
+      <p class="panel-sub">Acesso restrito. Depois do login você ainda vai precisar do token de admin.</p>
+
+      <div id="gate-error" class="gate-error hidden" role="alert"></div>
+
+      <form id="gate-form" class="stack" autocomplete="on">
+        <div class="field">
+          <label for="gate-user">Login</label>
+          <input id="gate-user" class="input" type="text" name="user" autocomplete="username" required>
+        </div>
+
+        <div class="field">
+          <label for="gate-pass">Senha</label>
+          <input id="gate-pass" class="input" type="password" name="password" autocomplete="current-password" required>
+        </div>
+
+        <button id="gate-submit" class="btn btn-primary" type="submit">Entrar</button>
+      </form>
+
+      <p class="gate-foot">Tentativas erradas demais bloqueiam o acesso por 15 minutos.</p>
+    </section>
+  </main>
+
+  <script src="/assets/admin-login.js" type="module"></script>
+</body>
+</html>

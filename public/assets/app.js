@@ -1436,6 +1436,10 @@ function initAdmin() {
   const subsSummary = document.querySelector('#subs-summary');
   const healthRefresh = document.querySelector('#health-refresh');
   const healthRoot = document.querySelector('#health-root');
+  const reapplyPreview = document.querySelector('#reapply-preview');
+  const reapplyRun = document.querySelector('#reapply-run');
+  const reapplyResult = document.querySelector('#reapply-result');
+  const logoutBtn = document.querySelector('#admin-logout');
 
   tokenInput.value = sessionStorage.getItem('adminToken') || '';
 
@@ -1992,6 +1996,10 @@ function initAdmin() {
             el('b', { text: addon.version ? `v${addon.version}` : 'v?' }),
             el('span', { text: versionNote })
           ]),
+          el('details', { class: 'addon-url-box' }, [
+            el('summary', { text: 'ver endereço' }),
+            el('code', { text: addon.url })
+          ]),
           el('small', {
             text:
               (addon.latencyMs !== null
@@ -2042,8 +2050,95 @@ function initAdmin() {
     }
   }
 
-  /* ---------- testes ---------- */
+  /* ---------- reaplicar addons ---------- */
 
+  function reapplyRow(item, text, extra = null, swaps = []) {
+    return el('div', { class: 'trial-row' }, [
+      el(
+        'div',
+        { class: 'trial-info' },
+        [
+          el('strong', { text: item.email }),
+          el('small', { text }),
+          ...swaps.map((swap) =>
+            el('code', {
+              class: 'swap-line',
+              text: `${swap.key}: ${swap.from}  →  ${swap.to}`
+            })
+          ),
+          extra ? el('small', { class: 'trial-error', text: extra }) : null
+        ].filter(Boolean)
+      )
+    ]);
+  }
+
+  function renderReapply(report, run) {
+    if (!reapplyResult) return;
+    const mode = document.querySelector('#reapply-mode');
+    if (mode) mode.textContent = report.auto ? 'automático' : 'manual';
+
+    const parts = [
+      `${report.total} conta(s) ativa(s)`,
+      `${report.updated.length} ${run ? 'atualizada(s)' : 'mudariam'}`,
+      `${report.unchanged.length} sem mudança`,
+      `${report.skipped.length} sem chave`,
+      `${report.failed.length} falha(s)`
+    ];
+
+    const rows = [
+      el('p', { class: 'muted', text: parts.join(' · ') }),
+      report.urls?.length
+        ? el('details', { class: 'addon-url-box' }, [
+            el('summary', { text: 'endereços que o site usa hoje' }),
+            ...report.urls.map((url) => el('code', { text: url }))
+          ])
+        : null,
+      ...report.updated.map((item) =>
+        reapplyRow(
+          item,
+          `${item.changed} addon(s) ${run ? 'trocados' : 'seriam trocados'} · ${item.addons} no total`,
+          null,
+          item.swaps || []
+        )
+      ),
+      ...report.skipped.map((item) => reapplyRow(item, `pulado: ${item.reason}`)),
+      ...report.failed.map((item) => reapplyRow(item, 'não deu para reaplicar', item.error))
+    ].filter(Boolean);
+
+    if (!report.updated.length && !report.failed.length) {
+      rows.push(
+        el('p', {
+          class: 'muted',
+          text: 'Nada a fazer agora — e isso é o normal. O botão só age quando o endereço de um addon muda.'
+        })
+      );
+    }
+
+    reapplyResult.replaceChildren(...rows);
+  }
+
+  async function loadReapply({ run = false } = {}) {
+    if (!reapplyResult) return;
+    if (run && !window.confirm('Reaplicar os addons em todas as contas com assinatura ativa agora?')) {
+      return;
+    }
+
+    reapplyResult.replaceChildren(
+      el('p', { class: 'muted', text: run ? 'Reaplicando...' : 'Calculando...' })
+    );
+
+    try {
+      const data = await adminFetch('/api/admin/reapply', {
+        method: run ? 'POST' : 'GET'
+      });
+      renderReapply(data, run);
+      if (run) showAdminAlert('Addons reaplicados nas contas ativas.', true);
+    } catch (error) {
+      reapplyResult.replaceChildren(el('p', { class: 'muted', text: error.message }));
+    }
+  }
+
+  /* ---------- testes ---------- */
   function trialStatusLabel(status) {
     return (
       {
@@ -2198,6 +2293,17 @@ function initAdmin() {
   trialsRefresh?.addEventListener('click', loadTrials);
   subsRefresh?.addEventListener('click', loadSubscriptions);
   healthRefresh?.addEventListener('click', () => loadHealth({ runCheck: true }));
+  reapplyPreview?.addEventListener('click', () => loadReapply({ run: false }));
+  reapplyRun?.addEventListener('click', () => loadReapply({ run: true }));
+  logoutBtn?.addEventListener('click', async () => {
+    try {
+      await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' });
+    } catch {
+      /* segue para o reload */
+    }
+    sessionStorage.removeItem('adminToken');
+    location.reload();
+  });
   confirmBtn.addEventListener('click', manualConfirm);
 
   if (token()) loadAll();
