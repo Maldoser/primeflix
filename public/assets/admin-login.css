@@ -136,3 +136,17 @@
   height: 44px;
   font-size: 13px;
 }
+
+/* logo no login do painel */
+.brand .brand-logo {
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  flex: none;
+}
+
+.brand em {
+  font-style: normal;
+  color: #c4b5fd;
+}
