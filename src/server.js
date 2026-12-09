@@ -1246,6 +1246,28 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true });
     }
 
+    if (pathname === '/api/admin/reset' && req.method === 'POST') {
+      if (!requireAdmin(req)) {
+        return sendJson(res, 401, { error: 'Token de admin inválido.' });
+      }
+
+      const body = await readJson(req);
+      const user = String(body?.user || '').trim();
+      const password = String(body?.password || '');
+
+      if (user.length < 3) {
+        return sendJson(res, 400, { error: 'O login precisa ter pelo menos 3 caracteres.' });
+      }
+      if (password.length < 8) {
+        return sendJson(res, 400, { error: 'A senha precisa ter pelo menos 8 caracteres.' });
+      }
+
+      setCredentials(user, password);
+      clearFailures(adminIp(req));
+      res.setHeader('set-cookie', buildSessionCookie());
+      return sendJson(res, 200, { ok: true });
+    }
+
     if (pathname === '/api/admin/login' && req.method === 'POST') {
       const ip = adminIp(req);
       const blockedFor = isBlocked(ip);

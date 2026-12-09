@@ -98,3 +98,41 @@
   color: var(--muted-2);
   text-align: center;
 }
+
+.gate-reset {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--stroke-soft);
+}
+
+.gate-reset summary {
+  font-size: 11.5px;
+  color: var(--accent-2);
+  cursor: pointer;
+  list-style: none;
+  width: fit-content;
+}
+
+.gate-reset summary::-webkit-details-marker {
+  display: none;
+}
+
+.gate-reset summary::before {
+  content: "▸ ";
+}
+
+.gate-reset[open] summary::before {
+  content: "▾ ";
+}
+
+.gate-reset-note {
+  margin: 10px 0 14px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.gate-reset .btn {
+  height: 44px;
+  font-size: 13px;
+}

@@ -41,6 +41,31 @@
       </form>
 
       <p class="gate-foot">Tentativas erradas demais bloqueiam o acesso por 15 minutos.</p>
+
+      <details class="gate-reset">
+        <summary>Esqueci a senha</summary>
+        <p class="gate-reset-note">
+          Informe o token de admin do deploy e escolha um login e uma senha novos.
+        </p>
+
+        <div id="reset-error" class="gate-error hidden" role="alert"></div>
+
+        <form id="reset-form" class="stack">
+          <div class="field">
+            <label for="reset-token">Token de admin</label>
+            <input id="reset-token" class="input" type="password" autocomplete="off" required>
+          </div>
+          <div class="field">
+            <label for="reset-user">Novo login</label>
+            <input id="reset-user" class="input" type="text" autocomplete="username" placeholder="admin" required>
+          </div>
+          <div class="field">
+            <label for="reset-pass">Nova senha</label>
+            <input id="reset-pass" class="input" type="password" autocomplete="new-password" placeholder="mínimo 8 caracteres" required>
+          </div>
+          <button id="reset-submit" class="btn btn-ghost" type="submit">Trocar login e senha</button>
+        </form>
+      </details>
     </section>
   </main>
 

@@ -33,6 +33,11 @@ form.addEventListener('submit', async (event) => {
     });
 
     if (!response.ok) {
+      if (response.status === 403) {
+        // Login já existe (outra aba ou clique duplo): vai para a tela de entrar.
+        location.replace('/admin');
+        return;
+      }
       const data = await response.json().catch(() => ({}));
       throw new Error(data.error || 'Não foi possível salvar.');
     }
