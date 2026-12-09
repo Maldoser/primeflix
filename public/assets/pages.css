@@ -1,0 +1,136 @@
+/* Camada visual das páginas internas: mesma tipografia e o mesmo clima da home */
+
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/assets/fonts/Outfit-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/assets/fonts/Outfit-700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/assets/fonts/Outfit-800.woff2') format('woff2');
+}
+
+.art-teste {
+  --page-art: url('/assets/streamer/catalog-new-4.jpg');
+  --page-art-focus: 62% 30%;
+}
+
+.art-configurar {
+  --page-art: url('/assets/streamer/catalog-new-5.jpg');
+  --page-art-focus: 50% 32%;
+}
+
+.art-tutoriais {
+  --page-art: url('/assets/streamer/streamer-1.jpg');
+  --page-art-focus: 50% 22%;
+}
+
+.art-renovar {
+  --page-art: url('/assets/streamer/catalog-filmes.jpg');
+  --page-art-focus: 50% 26%;
+}
+
+/* fundo cinematográfico, preso na tela e desbotando para o fundo escuro */
+body[class*="art-"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--page-art);
+  background-position: var(--page-art-focus, 50% 30%);
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0.8;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgba(0, 0, 0, 0.5) 76%, transparent 96%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgba(0, 0, 0, 0.5) 76%, transparent 96%);
+}
+
+body[class*="art-"]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(100deg, rgba(7, 5, 14, 0.94) 0%, rgba(7, 5, 14, 0.86) 28%, rgba(7, 5, 14, 0.52) 54%, rgba(7, 5, 14, 0.12) 80%, rgba(7, 5, 14, 0.3) 100%),
+    linear-gradient(180deg, rgba(7, 5, 14, 0.4) 0%, rgba(7, 5, 14, 0) 22%, rgba(7, 5, 14, 0.5) 72%, rgba(7, 5, 14, 0.96) 100%);
+}
+
+/* tipografia */
+
+body[class*="art-"] h1,
+body[class*="art-"] h2,
+body[class*="art-"] h3,
+body[class*="art-"] .plan-name {
+  font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.035em;
+}
+
+body[class*="art-"] h1 {
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: #fbf9ff;
+  text-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+}
+
+body[class*="art-"] h1 em {
+  font-style: normal;
+  background-image: linear-gradient(100deg, #e9d5ff 0%, #c4b5fd 28%, #a78bfa 48%, #8b5cf6 68%, #c084fc 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 8px 26px rgba(139, 92, 246, 0.35));
+}
+
+/* respiro no topo, para o texto não colar no cabeçalho */
+body[class*="art-"] .site-header {
+  position: relative;
+  z-index: 3;
+  background: transparent;
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+/* páginas sem arte (painel): só a tipografia nova */
+body.typo-page h1,
+body.typo-page h2,
+body.typo-page h3 {
+  font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+
+body.typo-page h1 {
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #fbf9ff;
+}
+
+@media (max-width: 700px) {
+  body[class*="art-"]::before {
+    opacity: 0.42;
+    background-position: 58% 18%;
+  }
+
+  body[class*="art-"]::after {
+    background:
+      linear-gradient(180deg, rgba(7, 5, 14, 0.86) 0%, rgba(7, 5, 14, 0.58) 26%, rgba(7, 5, 14, 0.92) 62%, #07050e 100%);
+  }
+}
