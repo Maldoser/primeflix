@@ -57,9 +57,12 @@ import {
   checkCredentials,
   clearFailures,
   clearSessionCookie,
+  currentUser,
   hasValidSession,
   isBlocked,
-  registerFailure
+  needsSetup,
+  registerFailure,
+  setCredentials
 } from './adminAuth.js';
 import {
   ensureRenewalAddon,
@@ -1216,8 +1219,31 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/admin/session' && req.method === 'GET') {
       return sendJson(res, 200, {
         enabled: adminAuthEnabled(),
+        configured: !needsSetup(),
+        user: currentUser(),
         authenticated: hasValidSession(req)
       });
+    }
+
+    if (pathname === '/api/admin/setup' && req.method === 'POST') {
+      if (!needsSetup()) {
+        return sendJson(res, 403, { error: 'Login já configurado.' });
+      }
+
+      const body = await readJson(req);
+      const user = String(body?.user || '').trim();
+      const password = String(body?.password || '');
+
+      if (user.length < 3) {
+        return sendJson(res, 400, { error: 'O login precisa ter pelo menos 3 caracteres.' });
+      }
+      if (password.length < 8) {
+        return sendJson(res, 400, { error: 'A senha precisa ter pelo menos 8 caracteres.' });
+      }
+
+      setCredentials(user, password);
+      res.setHeader('set-cookie', buildSessionCookie());
+      return sendJson(res, 200, { ok: true });
     }
 
     if (pathname === '/api/admin/login' && req.method === 'POST') {
@@ -1319,10 +1345,13 @@ const server = http.createServer(async (req, res) => {
         return await serveStatic(req, res, 'tutoriais.html');
       }
       if (pathname === '/admin' || pathname === '/admin/' || pathname === '/admin.html') {
-        if (!adminAuthEnabled() || hasValidSession(req)) {
-          return await serveStatic(req, res, 'admin.html');
+        if (needsSetup()) {
+          return await serveStatic(req, res, 'admin-setup.html');
         }
-        return await serveStatic(req, res, 'admin-login.html');
+        if (!hasValidSession(req)) {
+          return await serveStatic(req, res, 'admin-login.html');
+        }
+        return await serveStatic(req, res, 'admin.html');
       }
       if (pathname === '/renovar' || pathname.startsWith('/renovar/')) {
         return await serveStatic(req, res, 'renovar.html');

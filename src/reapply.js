@@ -78,7 +78,7 @@ export async function reapplyAddonCollection({ dryRun = false, onProgress = null
 
   const report = {
     dryRun,
-    auto: String(process.env.AUTO_REAPPLY || '').toLowerCase() === 'true',
+    auto: autoReapplyEnabled(),
     urls: managedAddonUrls(),
     total: subscriptions.length,
     skipped: [],
@@ -146,12 +146,20 @@ export function addonSignature() {
 }
 
 /**
+ * Liga por padrao. Para desligar, basta AUTO_REAPPLY=false no deploy.
+ */
+export function autoReapplyEnabled() {
+  const raw = String(process.env.AUTO_REAPPLY ?? '').trim().toLowerCase();
+  return !['false', '0', 'off', 'nao', 'não'].includes(raw);
+}
+
+/**
  * Roda sozinho quando o endereco dos addons do site muda (mudanca de codigo,
  * troca de host, addon novo). Mudanca de versao do manifesto nao conta:
  * nesse caso o cliente ja recebe a versao nova sem reinstalar nada.
  */
 export async function maybeAutoReapply() {
-  if (String(process.env.AUTO_REAPPLY || '').toLowerCase() !== 'true') {
+  if (!autoReapplyEnabled()) {
     return { skipped: 'auto desligado' };
   }
 

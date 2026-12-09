@@ -1,18 +1,40 @@
 import crypto from 'node:crypto';
 import { config } from './config.js';
+import * as store from './db.js';
 
 const COOKIE_NAME = 'pf_admin';
 const SESSION_MS = 12 * 60 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 const BLOCK_MS = 15 * 60 * 1000;
 
-/** Login so vale se as duas variaveis existirem no deploy. */
-export function adminAuthEnabled() {
-  return Boolean(process.env.ADMIN_PASSWORD);
+/** Login salvo no banco (criado na primeira visita). */
+function dbCredentials() {
+  const user = store.getMeta('admin_user');
+  const hash = store.getMeta('admin_password_hash');
+  return user && hash ? { user, hash } : null;
 }
 
-function adminUser() {
+/** Login do deploy, usado so quando ainda nao existe login no banco. */
+function envPassword() {
+  return process.env.ADMIN_PASSWORD || '';
+}
+
+function envUser() {
   return (process.env.ADMIN_USER || 'admin').trim();
+}
+
+/** Ainda nao existe login nenhum: a tela de cadastro aparece. */
+export function needsSetup() {
+  return !dbCredentials() && !envPassword();
+}
+
+/** Login so vale se existir no banco ou no deploy. */
+export function adminAuthEnabled() {
+  return Boolean(dbCredentials() || envPassword());
+}
+
+export function currentUser() {
+  return dbCredentials()?.user || envUser();
 }
 
 function safeEqual(a, b) {
@@ -22,10 +44,44 @@ function safeEqual(a, b) {
   return crypto.timingSafeEqual(left, right);
 }
 
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const key = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `scrypt$${salt}$${key}`;
+}
+
+function verifyHash(password, stored) {
+  const [algo, salt, key] = String(stored).split('$');
+  if (algo !== 'scrypt' || !salt || !key) return false;
+  const calculated = crypto.scryptSync(String(password), salt, 64);
+  const expected = Buffer.from(key, 'hex');
+  return (
+    calculated.length === expected.length &&
+    crypto.timingSafeEqual(calculated, expected)
+  );
+}
+
+/** Cria (ou troca) o login salvo no banco. */
+export function setCredentials(user, password) {
+  const clean = String(user || '').trim();
+  store.setMeta('admin_user', clean);
+  store.setMeta('admin_password_hash', hashPassword(password));
+  return { user: clean };
+}
+
 export function checkCredentials(user, password) {
-  if (!adminAuthEnabled()) return false;
-  return safeEqual(String(user || '').trim().toLowerCase(), adminUser().toLowerCase()) &&
-    safeEqual(String(password || ''), String(process.env.ADMIN_PASSWORD));
+  const creds = dbCredentials();
+  if (creds) {
+    return (
+      safeEqual(String(user || '').trim().toLowerCase(), creds.user.toLowerCase()) &&
+      verifyHash(password, creds.hash)
+    );
+  }
+  if (!envPassword()) return false;
+  return (
+    safeEqual(String(user || '').trim().toLowerCase(), envUser().toLowerCase()) &&
+    safeEqual(String(password || ''), envPassword())
+  );
 }
 
 /* ---------- tentativas ---------- */
@@ -90,7 +146,7 @@ function readCookie(req, name) {
 }
 
 export function hasValidSession(req) {
-  if (!adminAuthEnabled()) return true;
+  if (!adminAuthEnabled()) return false;
   const raw = readCookie(req, COOKIE_NAME);
   if (!raw) return false;
   const [expRaw, sig] = raw.split('.');

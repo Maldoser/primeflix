@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Primeiro acesso - Prime Flix</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#07090d">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/admin-login.css">
+</head>
+<body>
+  <main class="gate">
+    <section class="gate-card">
+      <div class="gate-brand">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>
+          Prime Flix
+          <small>painel interno</small>
+        </span>
+      </div>
+
+      <h1>Primeiro acesso</h1>
+      <p class="panel-sub">
+        Crie o login e a senha do painel. Fica salvo no banco do site e vale
+        para as próximas vezes. O token de admin continua separado.
+      </p>
+
+      <div id="setup-error" class="gate-error hidden" role="alert"></div>
+
+      <form id="setup-form" class="stack" autocomplete="off">
+        <div class="field">
+          <label for="setup-user">Login</label>
+          <input id="setup-user" class="input" type="text" name="user" autocomplete="username" placeholder="admin" required>
+        </div>
+
+        <div class="field">
+          <label for="setup-pass">Senha</label>
+          <input id="setup-pass" class="input" type="password" name="password" autocomplete="new-password" placeholder="mínimo 8 caracteres" required>
+        </div>
+
+        <div class="field">
+          <label for="setup-pass2">Repetir a senha</label>
+          <input id="setup-pass2" class="input" type="password" name="password2" autocomplete="new-password" required>
+        </div>
+
+        <button id="setup-submit" class="btn btn-primary" type="submit">Salvar e entrar</button>
+      </form>
+
+      <p class="gate-foot">Guarde essa senha. Se perder, dá para resetar pelo servidor.</p>
+    </section>
+  </main>
+
+  <script src="/assets/admin-setup.js" type="module"></script>
+</body>
+</html>
