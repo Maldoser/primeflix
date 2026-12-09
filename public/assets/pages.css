@@ -100,14 +100,6 @@ body[class*="art-"] h1 em {
   filter: drop-shadow(0 8px 26px rgba(139, 92, 246, 0.35));
 }
 
-/* respiro no topo, para o texto não colar no cabeçalho */
-body[class*="art-"] .site-header {
-  position: relative;
-  z-index: 3;
-  background: transparent;
-  border-bottom-color: rgba(255, 255, 255, 0.06);
-}
-
 /* páginas sem arte (painel): só a tipografia nova */
 body.typo-page h1,
 body.typo-page h2,
@@ -121,6 +113,368 @@ body.typo-page h1 {
   font-weight: 800;
   letter-spacing: -0.04em;
   color: #fbf9ff;
+}
+
+/* ========== pele comum: as páginas internas seguem o padrão da home ========== */
+
+/* cabeçalho */
+.pf-page .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(11, 7, 22, 0.84);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+
+.pf-page .header-inner {
+  height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+.pf-page .brand {
+  font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: -0.035em;
+  color: #f5f2ff;
+}
+
+.pf-page .brand-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: linear-gradient(150deg, #a78bfa, #6d28d9);
+  color: #12091f;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.pf-page .brand small {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: #8b83a4;
+}
+
+.pf-page .site-nav {
+  gap: 20px;
+}
+
+.pf-page .site-nav .nav-link {
+  font-size: 13.5px;
+  color: #a79fc2;
+  transition: color 160ms ease;
+}
+
+.pf-page .site-nav .nav-link:hover {
+  color: #f5f2ff;
+}
+
+.pf-page .site-footer {
+  background: #08050f;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 34px 0 46px;
+}
+
+.pf-page .site-footer p {
+  color: #6f6887;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.pf-page .site-footer a {
+  color: #9c94b8;
+}
+
+/* medidas e tipografia */
+.pf-page .container {
+  width: min(1080px, calc(100% - 40px));
+}
+
+.pf-page h1 {
+  font-size: clamp(30px, 4.2vw, 52px);
+}
+
+.pf-page h2 {
+  font-size: clamp(21px, 2.6vw, 29px);
+  letter-spacing: -0.03em;
+}
+
+.pf-page .eyebrow {
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  color: #a78bfa;
+}
+
+/* botões */
+.pf-page .btn {
+  height: 48px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.pf-page .btn-small {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 15px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.pf-page .btn-primary {
+  background: #8b5cf6;
+  border-color: #8b5cf6;
+  color: #fff;
+}
+
+.pf-page .btn-primary:hover {
+  background: #7c4df0;
+}
+
+.pf-page .btn-ghost {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f5f2ff;
+}
+
+.pf-page .btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* campos */
+.pf-page .input,
+.pf-page textarea.input,
+.pf-page select.input {
+  height: 52px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(20, 14, 36, 0.82);
+  color: #f5f2ff;
+  font-size: 15px;
+}
+
+.pf-page .input:focus {
+  outline: none;
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.22);
+}
+
+/* superfícies */
+.pf-page .panel,
+.pf-page .side-card,
+.pf-page .order-box,
+.pf-page .pix-box,
+.pf-page .step-card,
+.pf-page .trial-credentials,
+.pf-page .success,
+.pf-page .preview-list,
+.pf-page .result,
+.pf-page .trial-row,
+.pf-page .admin-card {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(165deg, #191130, #100a20 78%);
+}
+
+.pf-page .success {
+  background: linear-gradient(165deg, #1e1440, #110a26 78%);
+  border-color: rgba(139, 92, 246, 0.35);
+}
+
+/* chamada do tutorial, só depois do cadastro */
+.tutorial-cta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px dashed rgba(139, 92, 246, 0.45);
+  background: rgba(139, 92, 246, 0.08);
+  text-decoration: none;
+  transition: background 220ms ease, border-color 220ms ease, transform 220ms ease;
+}
+
+.tutorial-cta:hover {
+  background: rgba(139, 92, 246, 0.14);
+  border-color: rgba(167, 139, 250, 0.7);
+  transform: translateY(-2px);
+}
+
+.tutorial-cta-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: rgba(139, 92, 246, 0.18);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  color: #c4b5fd;
+}
+
+.tutorial-cta-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.tutorial-cta-text {
+  display: grid;
+  gap: 3px;
+}
+
+.tutorial-cta-text strong {
+  font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f5f2ff;
+  letter-spacing: -0.02em;
+}
+
+.tutorial-cta-text span {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #a79fc2;
+}
+
+.tutorial-cta-arrow {
+  margin-left: auto;
+  font-size: 22px;
+  color: #a78bfa;
+  transition: transform 220ms ease;
+}
+
+.tutorial-cta:hover .tutorial-cta-arrow {
+  transform: translateX(4px);
+}
+
+/* a arte do tutorial fica mais discreta */
+body.art-tutoriais::before {
+  opacity: 0.34;
+}
+
+body.art-tutoriais::after {
+  background:
+    linear-gradient(100deg, rgba(7, 5, 14, 0.96) 0%, rgba(7, 5, 14, 0.9) 32%, rgba(7, 5, 14, 0.62) 58%, rgba(7, 5, 14, 0.22) 82%, rgba(7, 5, 14, 0.35) 100%),
+    linear-gradient(180deg, rgba(7, 5, 14, 0.55) 0%, rgba(7, 5, 14, 0.1) 22%, rgba(7, 5, 14, 0.6) 72%, rgba(7, 5, 14, 0.97) 100%);
+}
+
+/* ========== animações iguais às da home ========== */
+
+.pf-page .fx-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 2px;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.pf-page .fx-progress span {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, #6d28d9, #a78bfa 60%, #e9d5ff);
+  box-shadow: 0 0 14px rgba(167, 139, 250, 0.6);
+  will-change: transform;
+}
+
+.fx-anim [data-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.fx-anim .d1 {
+  --delay: 90ms;
+}
+
+.fx-anim .d2 {
+  --delay: 180ms;
+}
+
+.fx-anim .d3 {
+  --delay: 260ms;
+}
+
+.fx-anim [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.pf-page .site-header {
+  transition: box-shadow 260ms ease, background 260ms ease;
+}
+
+.pf-page .site-header.is-stuck {
+  background: rgba(11, 7, 22, 0.94);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42);
+}
+
+/* o degradê do título respira, como na home */
+.pf-page h1 em {
+  animation: pf-shimmer 12s ease-in-out infinite;
+}
+
+@keyframes pf-shimmer {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* parallax do fundo */
+@supports (animation-timeline: scroll()) {
+  body[class*="art-"]::before {
+    animation: pf-drift linear;
+    animation-timeline: scroll(root block);
+  }
+
+  .pf-page .fx-progress span {
+    transform: none;
+    scale: 0 1;
+    animation: pf-progress linear;
+    animation-timeline: scroll(root block);
+  }
+}
+
+@keyframes pf-drift {
+  to {
+    translate: 0 90px;
+  }
+}
+
+@keyframes pf-progress {
+  to {
+    scale: 1 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-anim [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  body[class*="art-"]::before {
+    animation: none;
+  }
+
+  .pf-page h1 em {
+    animation: none;
+  }
 }
 
 @media (max-width: 700px) {
