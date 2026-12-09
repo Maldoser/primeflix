@@ -1984,7 +1984,10 @@ function initAdmin() {
               : 'primeira leitura';
 
         const details = [
-          el('strong', { text: addon.title }),
+          el('strong', { text: addon.name || addon.title }),
+          addon.name && addon.name !== addon.title
+            ? el('small', { class: 'addon-role', text: `no site: ${addon.title}` })
+            : null,
           el('small', { class: `addon-version${fresh ? ' is-fresh' : ''}` }, [
             el('b', { text: addon.version ? `v${addon.version}` : 'v?' }),
             el('span', { text: versionNote })

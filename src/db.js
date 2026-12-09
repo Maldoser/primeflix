@@ -92,6 +92,7 @@ ensureColumn('trials', 'password_encrypted', 'TEXT');
 ensureColumn('addon_health', 'version', 'TEXT');
 ensureColumn('addon_health', 'version_changed_at', 'INTEGER');
 ensureColumn('addon_health', 'previous_version', 'TEXT');
+ensureColumn('addon_health', 'addon_name', 'TEXT');
 
 const stmts = {
   insertOrder: db.prepare(
@@ -141,12 +142,13 @@ const stmts = {
   ),
 
   upsertAddonHealth: db.prepare(
-    'INSERT INTO addon_health (key, title, url, ok, latency_ms, error, checked_at, consecutive_failures, last_ok_at, version, version_changed_at, previous_version) ' +
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+    'INSERT INTO addon_health (key, title, url, ok, latency_ms, error, checked_at, consecutive_failures, last_ok_at, version, version_changed_at, previous_version, addon_name) ' +
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
       'ON CONFLICT(key) DO UPDATE SET title = excluded.title, url = excluded.url, ok = excluded.ok, ' +
       'latency_ms = excluded.latency_ms, error = excluded.error, checked_at = excluded.checked_at, ' +
       'consecutive_failures = excluded.consecutive_failures, last_ok_at = excluded.last_ok_at, ' +
-      'version = excluded.version, version_changed_at = excluded.version_changed_at, previous_version = excluded.previous_version'
+      'version = excluded.version, version_changed_at = excluded.version_changed_at, previous_version = excluded.previous_version, ' +
+      'addon_name = excluded.addon_name'
   ),
   listAddonHealth: db.prepare(
     'SELECT * FROM addon_health ORDER BY ok ASC, consecutive_failures DESC, title ASC'
@@ -396,6 +398,7 @@ export function recordAddonHealth({
   latencyMs = null,
   error = null,
   version = null,
+  addonName = null,
   checkedAt = Date.now()
 }) {
   const previous = stmts.listAddonHealth.all().find((item) => item.key === key);
@@ -411,6 +414,7 @@ export function recordAddonHealth({
   const previousVersion = changed
     ? previous?.version || null
     : previous?.previous_version ?? null;
+  const nextName = addonName || previous?.addon_name || null;
 
   stmts.upsertAddonHealth.run(
     key,
@@ -424,7 +428,8 @@ export function recordAddonHealth({
     lastOkAt,
     nextVersion,
     versionChangedAt,
-    previousVersion
+    previousVersion,
+    nextName
   );
   return { key, ok, failures, latencyMs, version: nextVersion, changed };
 }

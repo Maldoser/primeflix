@@ -10,7 +10,8 @@ const MONITORED_KEYS = ['conteudo', 'catalogos', 'fontes', 'adulto'];
 const FAILURES_TO_ALERT = 2;
 
 const PROBE_TIMEOUT_MS = 12000;
-export const HEALTH_INTERVAL_MS = 5 * 60 * 1000;
+/** Uma vez por hora: suficiente para saber se caiu, leve para o celular. */
+export const HEALTH_INTERVAL_MS = 60 * 60 * 1000;
 
 export function monitoredAddons() {
   return MONITORED_KEYS.filter((key) => addonCatalog[key]).map((key) => ({
@@ -64,7 +65,8 @@ export async function checkAddonHealth({ log = true } = {}) {
         url: target.url,
         ok: true,
         latencyMs,
-        version
+        version,
+        addonName: manifest?.name || null
       });
       if (health.changed && log) {
         console.log(`[saude] ${target.key} atualizado para v${version}`);
@@ -149,6 +151,7 @@ export function addonHealthReport() {
     return {
       key: target.key,
       title: target.title,
+      name: row?.addon_name || null,
       url: target.url,
       ok: Boolean(row?.ok),
       state: !row ? 'unknown' : row.ok ? 'online' : failures >= FAILURES_TO_ALERT ? 'down' : 'wobbly',
