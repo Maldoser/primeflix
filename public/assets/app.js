@@ -2123,7 +2123,7 @@ function initAdmin() {
 
   async function loadReapply({ run = false } = {}) {
     if (!reapplyResult) return;
-    if (run && !window.confirm('Reaplicar os addons em todas as contas com assinatura ativa agora?')) {
+    if (run && !window.confirm('Reaplicar os addons em todas as contas ativas e testes agora?')) {
       return;
     }
 

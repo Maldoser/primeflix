@@ -52,13 +52,13 @@ export function trialConfig() {
  * entrar na TV.
  */
 const PALAVRAS = [
-  'casa', 'gato', 'bola', 'livro', 'festa', 'verde', 'azul', 'amor', 'vida',
-  'noite', 'filme', 'ceu', 'flor', 'doce', 'uva', 'tigre', 'leao', 'urso',
-  'sapo', 'pato', 'vaca', 'peixe', 'carro', 'trem', 'bolo', 'pizza', 'riso',
-  'fada', 'mago', 'fogo', 'mesa', 'cama', 'copo', 'neve', 'chuva', 'pedra',
-  'porta', 'chave', 'torre', 'nuvem', 'prato', 'folha', 'barco', 'praia',
-  'areia', 'limao', 'sonho', 'vento', 'onda', 'lago', 'monte', 'campo',
-  'ponte', 'janela', 'sombra', 'estrela'
+  'casa', 'gato', 'bola', 'livro', 'festa', 'azul', 'amor', 'vida', 'noite',
+  'filme', 'ceu', 'flor', 'doce', 'uva', 'tigre', 'leao', 'urso', 'sapo',
+  'pato', 'vaca', 'peixe', 'carro', 'trem', 'bolo', 'pizza', 'riso', 'fada',
+  'mago', 'fogo', 'mesa', 'cama', 'copo', 'neve', 'chuva', 'pedra', 'porta',
+  'chave', 'torre', 'nuvem', 'prato', 'folha', 'barco', 'praia', 'areia',
+  'limao', 'sonho', 'vento', 'monte', 'campo', 'ponte', 'canoa', 'cacto',
+  'tinta', 'melao', 'cacau', 'sol', 'mar', 'lua', 'rio', 'mel', 'pao'
 ];
 
 function palavraAleatoria(exceto = '') {
