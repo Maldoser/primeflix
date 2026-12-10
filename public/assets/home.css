@@ -698,6 +698,7 @@
   font-size: 13px;
   color: #7d7596;
   text-decoration: line-through;
+  white-space: nowrap;
 }
 
 .fx-body .plan-price {
@@ -705,6 +706,7 @@
   font-weight: 800;
   letter-spacing: -0.04em;
   color: var(--fx-text);
+  white-space: nowrap;
 }
 
 .fx-body .plan-period {
@@ -973,6 +975,11 @@
     width: 100%;
   }
 
+  /* sem isso o flex:1 do desktop esmaga o campo: sobra so a altura do texto */
+  .fx-input {
+    flex: none;
+  }
+
   .fx-cta {
     justify-content: center;
   }
@@ -982,6 +989,43 @@
   }
 
   .fx-body .plan-price {
+    font-size: 34px;
+  }
+
+  .fx-body .plans-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fx-body .plan-card {
+    padding: 22px 20px 20px;
+  }
+
+  .fx-hero-sub strong {
+    white-space: nowrap;
+  }
+
+  /* "de R$ 214,80" numa linha, preco grande na de baixo: sem isso os dois se cruzam */
+  .fx-body .plan-price-row {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .fx-body .plan-compare {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 400px) {
+  .fx-top-inner {
+    gap: 12px;
+  }
+
+  /* o botao de teste ja leva pro cadastro; o link "Entrar" so aperta o topo */
+  .fx-link {
+    display: none;
+  }
+
+  .fx-hero h1 {
     font-size: 34px;
   }
 }
