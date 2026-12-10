@@ -2123,12 +2123,12 @@ function initAdmin() {
 
   async function loadReapply({ run = false } = {}) {
     if (!reapplyResult) return;
-    if (run && !window.confirm('Reaplicar os addons em todas as contas ativas e testes agora?')) {
+    if (run && !window.confirm('Atualizar os addons de todos os clientes agora?')) {
       return;
     }
 
     reapplyResult.replaceChildren(
-      el('p', { class: 'muted', text: run ? 'Reaplicando...' : 'Calculando...' })
+      el('p', { class: 'muted', text: run ? 'Atualizando clientes...' : 'Calculando...' })
     );
 
     try {
@@ -2136,7 +2136,7 @@ function initAdmin() {
         method: run ? 'POST' : 'GET'
       });
       renderReapply(data, run);
-      if (run) showAdminAlert('Addons reaplicados nas contas ativas.', true);
+      if (run) showAdminAlert('Clientes atualizados.', true);
     } catch (error) {
       reapplyResult.replaceChildren(el('p', { class: 'muted', text: error.message }));
     }
@@ -2240,7 +2240,8 @@ function initAdmin() {
         loadOrders(),
         loadSubscriptions(),
         loadTrials(),
-        loadHealth()
+        loadHealth(),
+        loadReapply({ run: false })
       ]);
       if (updatedAt) {
         updatedAt.textContent =
