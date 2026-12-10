@@ -41,13 +41,38 @@ export function trialConfig() {
   };
 }
 
-/** Senha legivel, com maiuscula, minuscula, numero e simbolo. */
+/**
+ * Senha simples de digitar na TV.
+ *
+ * Antes era "Sf!" + 14 caracteres aleatorios. Segura, mas impossivel de
+ * digitar no controle remoto. Agora e palavra + palavra + 3 numeros, tudo
+ * minusculo e sem acento: "gatosol482".
+ *
+ * O ganho de seguranca da senha antiga nao pagava o custo de ninguem conseguir
+ * entrar na TV.
+ */
+const PALAVRAS = [
+  'casa', 'gato', 'bola', 'livro', 'festa', 'verde', 'azul', 'amor', 'vida',
+  'noite', 'filme', 'ceu', 'flor', 'doce', 'uva', 'tigre', 'leao', 'urso',
+  'sapo', 'pato', 'vaca', 'peixe', 'carro', 'trem', 'bolo', 'pizza', 'riso',
+  'fada', 'mago', 'fogo', 'mesa', 'cama', 'copo', 'neve', 'chuva', 'pedra',
+  'porta', 'chave', 'torre', 'nuvem', 'prato', 'folha', 'barco', 'praia',
+  'areia', 'limao', 'sonho', 'vento', 'onda', 'lago', 'monte', 'campo',
+  'ponte', 'janela', 'sombra', 'estrela'
+];
+
+function palavraAleatoria(exceto = '') {
+  for (;;) {
+    const palavra = PALAVRAS[crypto.randomInt(PALAVRAS.length)];
+    if (palavra !== exceto) return palavra;
+  }
+}
+
+/** Senha legivel: duas palavras + tres numeros. Ex.: gatosol482 */
 export function generatePassword() {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-  const bytes = crypto.randomBytes(14);
-  let core = '';
-  for (const byte of bytes) core += alphabet[byte % alphabet.length];
-  return `Sf!${core}9`;
+  const primeira = palavraAleatoria();
+  const segunda = palavraAleatoria(primeira);
+  return `${primeira}${segunda}${crypto.randomInt(100, 1000)}`;
 }
 
 export async function createTrialAccount({ email, marketing = false }) {

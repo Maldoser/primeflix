@@ -2078,7 +2078,8 @@ function initAdmin() {
     if (mode) mode.textContent = report.auto ? 'automático' : 'manual';
 
     const parts = [
-      `${report.total} conta(s) ativa(s)`,
+      `${report.subscriptions ?? report.total} assinatura(s)`,
+      `${report.trials ?? 0} teste(s)`,
       `${report.updated.length} ${run ? 'atualizada(s)' : 'mudariam'}`,
       `${report.unchanged.length} sem mudança`,
       `${report.skipped.length} sem chave`,
@@ -2099,7 +2100,7 @@ function initAdmin() {
           : '';
         return reapplyRow(
           item,
-          `${item.changed} mudança(s) ${run ? 'aplicadas' : 'previstas'} · ${item.addons} addon(s) no fim${removidos}`,
+          `${item.changed} mudança(s) ${run ? 'aplicadas' : 'previstas'} · ${item.addons} addon(s) no fim${item.trial ? ' · teste' : ''}${removidos}`,
           null,
           item.swaps || []
         );

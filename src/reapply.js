@@ -81,26 +81,34 @@ export function planCollection(collection) {
 }
 
 /**
- * Reaplica os addons do site nas assinaturas ativas.
+ * Reaplica os addons do site nas assinaturas ativas e nos testes em andamento.
  * dryRun: so mostra o que mudaria, sem escrever nada.
  */
 export async function reapplyAddonCollection({ dryRun = false, onProgress = null } = {}) {
   const subscriptions = store
     .listSubscriptions()
     .filter((item) => item.status === 'active');
+  const trials = store.listTrials().filter((item) => item.status === 'active');
+
+  const accounts = [
+    ...subscriptions.map((item) => ({ account: item, isTrial: false })),
+    ...trials.map((item) => ({ account: item, isTrial: true }))
+  ];
 
   const report = {
     dryRun,
     auto: autoReapplyEnabled(),
     urls: managedAddonUrls(),
-    total: subscriptions.length,
+    total: accounts.length,
+    subscriptions: subscriptions.length,
+    trials: trials.length,
     skipped: [],
     updated: [],
     unchanged: [],
     failed: []
   };
 
-  for (const subscription of subscriptions) {
+  for (const { account: subscription, isTrial } of accounts) {
     const authKey = authKeyOf(subscription);
     if (!authKey) {
       report.skipped.push({ email: subscription.email, reason: 'sem chave guardada' });
@@ -118,11 +126,12 @@ export async function reapplyAddonCollection({ dryRun = false, onProgress = null
 
       if (!dryRun) {
         await setAddonCollection(authKey, plan.addons);
-        store.markSubscriptionError(subscription.email, null);
+        if (!isTrial) store.markSubscriptionError(subscription.email, null);
       }
 
       report.updated.push({
         email: subscription.email,
+        trial: isTrial,
         changed: plan.changed,
         addons: plan.addons.length,
         swaps: plan.swaps,
@@ -133,8 +142,8 @@ export async function reapplyAddonCollection({ dryRun = false, onProgress = null
       if (!dryRun) await sleep(1200);
     } catch (error) {
       const message = error?.message || String(error);
-      report.failed.push({ email: subscription.email, error: message });
-      if (!dryRun) {
+      report.failed.push({ email: subscription.email, trial: isTrial, error: message });
+      if (!dryRun && !isTrial) {
         store.markSubscriptionError(subscription.email, `Reaplicar: ${message}`);
       }
     }
