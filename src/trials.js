@@ -68,11 +68,11 @@ function palavraAleatoria(exceto = '') {
   }
 }
 
-/** Senha legivel: duas palavras + tres numeros. Ex.: gatosol482 */
+/** Senha legivel: duas palavras + dois numeros. Ex.: gatobola48 */
 export function generatePassword() {
   const primeira = palavraAleatoria();
   const segunda = palavraAleatoria(primeira);
-  return `${primeira}${segunda}${crypto.randomInt(100, 1000)}`;
+  return `${primeira}${segunda}${crypto.randomInt(10, 100)}`;
 }
 
 export async function createTrialAccount({ email, marketing = false }) {
