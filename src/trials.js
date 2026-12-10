@@ -52,13 +52,12 @@ export function trialConfig() {
  * entrar na TV.
  */
 const PALAVRAS = [
-  'casa', 'gato', 'bola', 'livro', 'festa', 'azul', 'amor', 'vida', 'noite',
-  'filme', 'ceu', 'flor', 'doce', 'uva', 'tigre', 'leao', 'urso', 'sapo',
-  'pato', 'vaca', 'peixe', 'carro', 'trem', 'bolo', 'pizza', 'riso', 'fada',
-  'mago', 'fogo', 'mesa', 'cama', 'copo', 'neve', 'chuva', 'pedra', 'porta',
-  'chave', 'torre', 'nuvem', 'prato', 'folha', 'barco', 'praia', 'areia',
-  'limao', 'sonho', 'vento', 'monte', 'campo', 'ponte', 'canoa', 'cacto',
-  'tinta', 'melao', 'cacau', 'sol', 'mar', 'lua', 'rio', 'mel', 'pao'
+  'casa', 'gato', 'bola', 'uva', 'ceu', 'sol', 'mar', 'lua', 'rio', 'mel',
+  'pao', 'sopa', 'dedo', 'fogo', 'fada', 'mago', 'pato', 'sapo', 'urso',
+  'vaca', 'leao', 'trem', 'bolo', 'mesa', 'cama', 'copo', 'neve', 'flor',
+  'doce', 'riso', 'azul', 'amor', 'vida', 'luta', 'muro', 'teto', 'vela',
+  'rosa', 'roxo', 'duna', 'mapa', 'mito', 'gema', 'cais', 'cabo', 'lima',
+  'teia', 'bico', 'gelo', 'kiwi'
 ];
 
 function palavraAleatoria(exceto = '') {
