@@ -24,17 +24,6 @@ async function api(path, options = {}) {
   return data;
 }
 
-function formatDate(timestamp) {
-  try {
-    return new Date(timestamp).toLocaleString('pt-BR', {
-      dateStyle: 'short',
-      timeStyle: 'short'
-    });
-  } catch {
-    return '';
-  }
-}
-
 function initTrial() {
   const form = document.querySelector('#trial-form');
   if (!form) return;
@@ -49,16 +38,10 @@ function initTrial() {
   }
   const submit = document.querySelector('#trial-submit');
   const success = document.querySelector('#trial-success');
-  const emailOut = document.querySelector('#trial-email-out');
-  const passwordOut = document.querySelector('#trial-password-out');
-  const expiresOut = document.querySelector('#trial-expires-out');
-  const copyButton = document.querySelector('#trial-copy');
   const continueLink = document.querySelector('#trial-continue');
   const hoursLabel = document.querySelector('#trial-hours');
   const hoursNote = document.querySelector('#trial-hours-note');
   const planNote = document.querySelector('#trial-plan-note');
-
-  let access = null;
 
   function showAlert(message, kind = 'error') {
     alertBox.textContent = message;
@@ -138,19 +121,8 @@ function initTrial() {
         body: { email, terms: true }
       });
 
-      access = {
-        email: data.user?.email || email,
-        password: data.password,
-        expiresAt: data.trial?.expiresAt || null,
-        planId: data.trial?.planId || 'mensal'
-      };
-
-      emailOut.textContent = access.email;
-      passwordOut.textContent = access.password;
-      expiresOut.textContent = access.expiresAt
-        ? formatDate(access.expiresAt)
-        : 'poucos minutos';
-      continueLink.href = `/configurar?plano=${encodeURIComponent(access.planId)}`;
+      const planId = data.trial?.planId || 'mensal';
+      continueLink.href = `/configurar?plano=${encodeURIComponent(planId)}`;
 
       form.classList.add('hidden');
       success.classList.remove('hidden');
@@ -167,27 +139,6 @@ function initTrial() {
       }
     } finally {
       setBusy(false);
-    }
-  });
-
-  copyButton.addEventListener('click', async () => {
-    if (!access) return;
-    const text = [
-      `E-mail: ${access.email}`,
-      `Senha: ${access.password}`,
-      access.expiresAt ? `Vale até: ${formatDate(access.expiresAt)}` : ''
-    ]
-      .filter(Boolean)
-      .join('\n');
-
-    try {
-      await navigator.clipboard.writeText(text);
-      copyButton.textContent = 'Copiado';
-      setTimeout(() => {
-        copyButton.textContent = 'Copiar acesso';
-      }, 1800);
-    } catch {
-      showAlert('Não foi possível copiar. Selecione os dados na tela.');
     }
   });
 

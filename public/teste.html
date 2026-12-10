@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Teste grátis - Prime Flix</title>
-  <meta name="description" content="Teste o Prime Flix grátis por 48 horas. Digite só o e-mail, receba uma senha na hora e experimente sem cartão.">
+  <meta name="description" content="Teste o Prime Flix grátis por 48 horas. Digite só o e-mail, configure o que quer assistir e receba a senha no final. Sem cartão.">
   <meta name="theme-color" content="#07090d">
   <meta property="og:title" content="Teste grátis - Prime Flix">
-  <meta property="og:description" content="Digite só o e-mail. A gente cria sua conta, gera a senha e deixa tudo pronto para você testar.">
+  <meta property="og:description" content="Digite só o e-mail. No fim da configuração você recebe a senha e entra no app.">
   <meta property="og:type" content="website">
   <link rel="icon" href="/assets/favicon.svg?v=2" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/styles.css">
@@ -39,9 +39,9 @@
         <p class="eyebrow">Teste grátis</p>
         <h1>Experimente <em id="trial-hours">grátis</em>. Sem cartão.</h1>
         <p class="hero-lead">
-          Digite só o seu e-mail. A gente cria sua conta Prime Flix, gera uma
-          senha na hora e deixa tudo pronto para você testar no celular, na TV
-          ou no computador.
+          Digite só o seu e-mail. A gente cria sua conta Prime Flix e deixa tudo
+          pronto para você escolher o que quer assistir. A senha aparece no final,
+          depois da configuração.
         </p>
         <ul class="hero-badges">
           <li class="hero-badge">Sem cartão</li>
@@ -61,7 +61,7 @@
             <span class="step-num">2</span>
             <div>
               <strong>Sua conta é criada na hora</strong>
-              <p>A senha é gerada automaticamente e aparece uma única vez. Guarde para entrar no app.</p>
+              <p>A senha é gerada automaticamente e aparece no final, depois que você escolher o que quer assistir.</p>
             </div>
           </div>
           <div class="trial-step">
@@ -86,7 +86,7 @@
         <form id="trial-form" class="stack" autocomplete="on" novalidate>
           <h2>Começar teste grátis</h2>
           <p class="panel-sub">
-            Só o e-mail. A senha é gerada automaticamente e aparece uma única vez.
+            Só o e-mail. A senha aparece no final da configuração, pronta para entrar no app.
           </p>
 
           <div class="field">
@@ -118,29 +118,19 @@
           <div class="success-mark" aria-hidden="true">✓</div>
           <h2>Conta criada! Agora escolha o que assistir.</h2>
           <p>
-            Sua conta Prime Flix já existe. Guarde a senha abaixo e clique em
-            <strong>Configurar e começar a assistir</strong> para escolher 4K,
-            dublado, legendado e seus catálogos.
+            Sua conta Prime Flix já existe. Falta escolher qualidade, áudio,
+            catálogos e instalar os addons. No <strong>final da configuração</strong>
+            você recebe o e-mail e a senha para entrar no app.
           </p>
 
-          <div class="trial-credentials">
-            <div>
-              <span>E-mail</span>
-              <strong id="trial-email-out"></strong>
-            </div>
-            <div>
-              <span>Senha</span>
-              <strong id="trial-password-out"></strong>
-            </div>
-            <div>
-              <span>Vale até</span>
-              <strong id="trial-expires-out"></strong>
-            </div>
-          </div>
+          <ol class="trial-flow">
+            <li>Escolher o que você quer assistir</li>
+            <li>Instalar na sua conta</li>
+            <li>Receber e-mail e senha</li>
+          </ol>
 
           <div class="form-actions">
-            <button id="trial-copy" class="btn btn-ghost" type="button">Copiar acesso</button>
-            <a id="trial-continue" class="btn btn-primary" href="/configurar?plano=mensal">Configurar e começar a assistir</a>
+            <a id="trial-continue" class="btn btn-primary btn-block" href="/configurar?plano=mensal">Configurar e começar a assistir</a>
           </div>
 
           <a class="tutorial-cta" href="/tutoriais">

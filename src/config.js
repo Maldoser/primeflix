@@ -64,7 +64,8 @@ export const config = {
   publicUrl: (process.env.PUBLIC_URL || `http://localhost:${port}`).replace(/\/$/, ''),
   stremioApi: (process.env.STREMIO_API || 'https://api.strem.io/api').replace(/\/$/, ''),
   secret: resolveSecret(),
-  sessionMinutes: 60,
+  // 24h: quem cria o teste e vai configurar no dia seguinte ainda encontra a sessao.
+  sessionMinutes: 1440,
   paymentMode,
   mpAccessToken: process.env.MP_ACCESS_TOKEN || '',
   mpWebhookSecret: process.env.MP_WEBHOOK_SECRET || '',
