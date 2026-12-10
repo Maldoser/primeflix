@@ -2093,14 +2093,17 @@ function initAdmin() {
             ...report.urls.map((url) => el('code', { text: url }))
           ])
         : null,
-      ...report.updated.map((item) =>
-        reapplyRow(
+      ...report.updated.map((item) => {
+        const removidos = item.removed?.length
+          ? ` · removidos: ${item.removed.map((entry) => entry.title).join(', ')}`
+          : '';
+        return reapplyRow(
           item,
-          `${item.changed} addon(s) ${run ? 'trocados' : 'seriam trocados'} · ${item.addons} no total`,
+          `${item.changed} mudança(s) ${run ? 'aplicadas' : 'previstas'} · ${item.addons} addon(s) no fim${removidos}`,
           null,
           item.swaps || []
-        )
-      ),
+        );
+      }),
       ...report.skipped.map((item) => reapplyRow(item, `pulado: ${item.reason}`)),
       ...report.failed.map((item) => reapplyRow(item, 'não deu para reaplicar', item.error))
     ].filter(Boolean);
@@ -2109,7 +2112,7 @@ function initAdmin() {
       rows.push(
         el('p', {
           class: 'muted',
-          text: 'Nada a fazer agora — e isso é o normal. O botão só age quando o endereço de um addon muda.'
+          text: 'Nada a fazer agora — e isso é o normal. O botão age quando o endereço de um addon muda ou quando sobra WatchHub e addon de legenda para limpar.'
         })
       );
     }

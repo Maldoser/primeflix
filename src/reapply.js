@@ -1,6 +1,7 @@
 import { decrypt } from './crypto.js';
 import { getAddonCollection, setAddonCollection } from './stremio.js';
 import { buildAddon, defaultConfigFor } from './catalog.js';
+import { removalReason, removalLabel } from './cleanup.js';
 import * as store from './db.js';
 
 /** Addons que o site instala e que podem ser trocados em lote. */
@@ -40,8 +41,15 @@ export function planCollection(collection) {
   const seen = new Set();
   const next = [];
   const swaps = [];
+  const removed = [];
 
   for (const addon of collection) {
+    const reason = removalReason(addon);
+    if (reason) {
+      removed.push({ key: reason, title: removalLabel(addon, reason) });
+      continue;
+    }
+
     const url = addon?.transportUrl || addon?.url || '';
     let host = '';
     try {
@@ -64,7 +72,12 @@ export function planCollection(collection) {
     next.push(addon);
   }
 
-  return { addons: next, changed: swaps.length, swaps };
+  return {
+    addons: next,
+    changed: swaps.length + removed.length,
+    swaps,
+    removed
+  };
 }
 
 /**
@@ -112,7 +125,8 @@ export async function reapplyAddonCollection({ dryRun = false, onProgress = null
         email: subscription.email,
         changed: plan.changed,
         addons: plan.addons.length,
-        swaps: plan.swaps
+        swaps: plan.swaps,
+        removed: plan.removed
       });
       if (onProgress) onProgress(report);
       // Uma conta por vez, com respiro, para nao derrubar a API.

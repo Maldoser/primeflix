@@ -3,19 +3,7 @@ import {
   setAddonCollection,
   fetchManifest
 } from './stremio.js';
-
-const WATCHHUB_ID = 'org.stremio.watchhub';
-const WATCHHUB_URL_PREFIX = 'https://watchhub.strem.io/';
-
-/** O WatchHub vem marcado por padrao na Stremio e nao deve ficar nas contas. */
-function isWatchHub(addon) {
-  const id = addon?.manifest?.id;
-  const transportUrl = addon?.transportUrl;
-  return (
-    (typeof id === 'string' && id === WATCHHUB_ID) ||
-    (typeof transportUrl === 'string' && transportUrl.startsWith(WATCHHUB_URL_PREFIX))
-  );
-}
+import { removalReason, removalLabel } from './cleanup.js';
 
 /** Valida os manifests escolhidos antes de mostrar o resumo. */
 export async function probeAddons(addonDefs) {
@@ -51,10 +39,11 @@ export async function installAddons(authKey, probedAddons) {
   const collection = await getAddonCollection(authKey);
   const removed = [];
   const addons = collection.addons.filter((addon) => {
-    if (!isWatchHub(addon)) return true;
+    const reason = removalReason(addon);
+    if (!reason) return true;
     removed.push({
-      key: 'watchhub',
-      title: addon?.manifest?.name || 'WatchHub'
+      key: reason,
+      title: removalLabel(addon, reason)
     });
     return false;
   });
