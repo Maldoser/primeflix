@@ -185,12 +185,25 @@ export async function cleanupExpiredTrials() {
 
 export function publicTrial(trial) {
   if (!trial) return null;
+
+  // Modo conferencia: mostra a tela de teste vencendo/vencido sem tocar na data real.
+  const demo =
+    trial.status === 'active' ? store.getTrialDemoState(trial.email_key) : null;
+  const expiresAt =
+    demo === 'expired'
+      ? Date.now() - 30 * 60 * 1000
+      : demo === 'expiring'
+        ? Date.now() + 2 * 60 * 60 * 1000
+        : trial.expires_at;
+  const status = demo === 'expired' ? 'expired' : trial.status;
+
   return {
     id: trial.id,
     planId: trial.plan_id,
-    status: trial.status,
-    expiresAt: trial.expires_at,
-    active: trial.status === 'active' && trial.expires_at > Date.now()
+    status,
+    expiresAt,
+    active: status === 'active' && expiresAt > Date.now(),
+    demo: demo || null
   };
 }
 

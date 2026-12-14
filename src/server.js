@@ -1070,6 +1070,7 @@ function handleAdminTrials(req, res) {
           ? 'expired'
           : trial.status,
       email: trial.email,
+      demo: info.demo || null,
       createdAt: trial.created_at,
       convertedAt: trial.converted_at,
       deletedAt: trial.deleted_at,
@@ -1077,6 +1078,28 @@ function handleAdminTrials(req, res) {
     };
   });
   return sendJson(res, 200, { trials });
+}
+
+/** Liga ou desliga a simulacao de vencimento de um teste (nao apaga a conta). */
+async function handleAdminTrialDemo(req, res, id) {
+  if (!requireAdmin(req)) return sendJson(res, 401, { error: 'Token inválido.' });
+  const trial = store.getTrialById(id);
+  if (!trial) return sendJson(res, 404, { error: 'Teste não encontrado.' });
+
+  const body = (await readJson(req).catch(() => null)) || {};
+  const state = ['expiring', 'expired', 'off'].includes(body.state) ? body.state : null;
+  if (!state) {
+    return sendJson(res, 400, {
+      error: 'Estado inválido. Use expiring, expired ou off.'
+    });
+  }
+
+  store.setTrialDemoState(trial.email_key, state === 'off' ? null : state);
+  return sendJson(res, 200, {
+    ok: true,
+    demo: state === 'off' ? null : state,
+    trial: publicTrial(store.getTrialById(id))
+  });
 }
 
 async function handleAdminDeleteTrial(req, res, id) {
@@ -1351,6 +1374,15 @@ const server = http.createServer(async (req, res) => {
     ) {
       const trialId = pathname.slice('/api/admin/trials/'.length, -'/delete'.length);
       return await handleAdminDeleteTrial(req, res, trialId);
+    }
+
+    if (
+      pathname.startsWith('/api/admin/trials/') &&
+      pathname.endsWith('/demo') &&
+      req.method === 'POST'
+    ) {
+      const trialId = pathname.slice('/api/admin/trials/'.length, -'/demo'.length);
+      return await handleAdminTrialDemo(req, res, trialId);
     }
 
     if (req.method === 'GET' || req.method === 'HEAD') {

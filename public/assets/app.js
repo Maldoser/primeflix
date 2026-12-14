@@ -2154,6 +2154,30 @@ function initAdmin() {
     );
   }
 
+  async function setTrialDemo(trial, state, button) {
+    const rotulo = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Aplicando...';
+    try {
+      await adminFetch(`/api/admin/trials/${encodeURIComponent(trial.id)}/demo`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ state })
+      });
+      showAdminAlert(
+        state === 'off'
+          ? `Simulação desligada para ${trial.email}.`
+          : `Simulação aplicada em ${trial.email}. Entre na conta para ver a tela.`,
+        true
+      );
+      await loadAll();
+    } catch (error) {
+      showAdminAlert(error.message);
+      button.disabled = false;
+      button.textContent = rotulo;
+    }
+  }
+
   function renderTrials(trials) {
     if (!trials.length) {
       trialsRoot.replaceChildren(
@@ -2174,7 +2198,8 @@ function initAdmin() {
           el('small', {
             text:
               `Plano ${trial.planId} · criado em ${formatAdminDate(trial.createdAt)}` +
-              ` · vale até ${formatAdminDate(trial.expiresAt)}`
+              ` · vale até ${formatAdminDate(trial.expiresAt)}` +
+              (trial.demo ? ' · simulação' : '')
           }),
           trial.lastError
             ? el('small', { class: 'trial-error', text: trial.lastError })
@@ -2182,6 +2207,37 @@ function initAdmin() {
         ]);
 
         const actions = el('div', { class: 'trial-actions' });
+
+        if (trial.demo) {
+          const off = el('button', {
+            class: 'btn btn-small',
+            type: 'button',
+            text: 'Desligar simulação'
+          });
+          off.addEventListener('click', () => setTrialDemo(trial, 'off', off));
+          actions.append(off);
+        } else if (trial.status === 'active') {
+          const expiring = el('button', {
+            class: 'btn btn-small btn-ghost',
+            type: 'button',
+            text: 'Simular faltando 2h'
+          });
+          expiring.addEventListener('click', () =>
+            setTrialDemo(trial, 'expiring', expiring)
+          );
+
+          const expired = el('button', {
+            class: 'btn btn-small btn-ghost',
+            type: 'button',
+            text: 'Simular vencido'
+          });
+          expired.addEventListener('click', () =>
+            setTrialDemo(trial, 'expired', expired)
+          );
+
+          actions.append(expiring, expired);
+        }
+
         if (trial.status === 'active' || trial.status === 'expired') {
           const del = el('button', {
             class: 'btn btn-small btn-ghost',

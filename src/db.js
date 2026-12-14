@@ -165,6 +165,7 @@ const stmts = {
     'INSERT INTO meta (key, value, updated_at) VALUES (?, ?, ?) ' +
       'ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
   ),
+  deleteMeta: db.prepare('DELETE FROM meta WHERE key = ?'),
 
   insertSubscription: db.prepare(
     "INSERT INTO subscriptions (id, email, email_key, plan_id, status, started_at, expires_at, last_order_id, last_payment_at, created_at, updated_at) VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?)"
@@ -457,4 +458,23 @@ export function getMeta(key) {
 
 export function setMeta(key, value) {
   stmts.setMeta.run(String(key), value == null ? null : String(value), Date.now());
+}
+
+/**
+ * Simulacao de vencimento do teste, so para conferir a tela.
+ * Fica no banco, nao mexe na data real e nao apaga a conta.
+ */
+export function setTrialDemoState(emailKey, state) {
+  const key = `trial_demo:${String(emailKey)}`;
+  if (!state) {
+    stmts.deleteMeta.run(key);
+    return;
+  }
+  stmts.setMeta.run(key, String(state), Date.now());
+}
+
+export function getTrialDemoState(emailKey) {
+  if (!emailKey) return null;
+  const row = stmts.getMeta.get(`trial_demo:${String(emailKey)}`);
+  return row?.value || null;
 }
