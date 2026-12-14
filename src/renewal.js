@@ -74,6 +74,14 @@ function isRenewalAddon(addon) {  return (
   );
 }
 
+/** O aviso precisa ser o primeiro addon e apontar para o endereco atual. */
+export function renewalNeedsUpdate(addons, email) {
+  if (!Array.isArray(addons)) return false;
+  const url = renewalAddonUrl(email);
+  const existing = addons.find(isRenewalAddon);
+  return !(isRenewalAddon(addons[0]) && existing?.transportUrl === url);
+}
+
 /**
  * Garante o addon de renovacao na conta. Ele nunca entra na lista de addons
  * removidos na suspensao: e o caminho de volta para o cliente.
@@ -86,17 +94,22 @@ export async function ensureRenewalAddon(authKey, email) {
   const url = renewalAddonUrl(email);
   const collection = await getAddonCollection(authKey);
   const existing = collection.addons.find(isRenewalAddon);
-  if (existing?.transportUrl === url) {
+
+  // O Stremio mostra as fontes na ordem dos addons da conta. O aviso de
+  // renovacao precisa ser o primeiro, senao some no fim da lista.
+  if (!renewalNeedsUpdate(collection.addons, email)) {
     return { added: false, skipped: false };
   }
 
-  const addons = collection.addons.filter((addon) => !isRenewalAddon(addon));
-  addons.push({
-    transportUrl: url,
-    transportName: 'http',
-    manifest: renewalManifest(),
-    flags: { official: false, protected: false }
-  });
+  const addons = [
+    {
+      transportUrl: url,
+      transportName: 'http',
+      manifest: renewalManifest(),
+      flags: { official: false, protected: false }
+    },
+    ...collection.addons.filter((addon) => !isRenewalAddon(addon))
+  ];
   await setAddonCollection(authKey, addons);
   return { added: true, skipped: false, replaced: Boolean(existing) };
 }

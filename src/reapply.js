@@ -2,6 +2,7 @@ import { decrypt } from './crypto.js';
 import { getAddonCollection, setAddonCollection } from './stremio.js';
 import { buildAddon, defaultConfigFor } from './catalog.js';
 import { removalReason, removalLabel } from './cleanup.js';
+import { ensureRenewalAddon, renewalNeedsUpdate } from './renewal.js';
 import * as store from './db.js';
 
 /** Addons que o site instala e que podem ser trocados em lote. */
@@ -118,24 +119,29 @@ export async function reapplyAddonCollection({ dryRun = false, onProgress = null
     try {
       const collection = await getAddonCollection(authKey);
       const plan = planCollection(collection.addons);
+      const renewalPending = renewalNeedsUpdate(collection.addons, subscription.email);
 
-      if (!plan.changed) {
+      if (!plan.changed && !renewalPending) {
         report.unchanged.push({ email: subscription.email, addons: plan.addons.length });
         continue;
       }
 
       if (!dryRun) {
-        await setAddonCollection(authKey, plan.addons);
+        if (plan.changed) await setAddonCollection(authKey, plan.addons);
+        if (renewalPending) {
+          await ensureRenewalAddon(authKey, subscription.email);
+        }
         if (!isTrial) store.markSubscriptionError(subscription.email, null);
       }
 
       report.updated.push({
         email: subscription.email,
         trial: isTrial,
-        changed: plan.changed,
+        changed: plan.changed + (renewalPending ? 1 : 0),
         addons: plan.addons.length,
         swaps: plan.swaps,
-        removed: plan.removed
+        removed: plan.removed,
+        renewal: renewalPending
       });
       if (onProgress) onProgress(report);
       // Uma conta por vez, com respiro, para nao derrubar a API.
