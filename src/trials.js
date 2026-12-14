@@ -192,7 +192,7 @@ export function publicTrial(trial) {
     demo?.state === 'expired'
       ? (demo.stageAt || Date.now()) - 30 * 60 * 1000
       : demo
-        ? (demo.stageAt || Date.now()) + 2 * 60 * 60 * 1000
+        ? Date.now() + 2 * 60 * 60 * 1000
         : trial.expires_at;
   const status = demo?.state === 'expired' ? 'expired' : trial.status;
 

@@ -232,7 +232,7 @@ export function renewalAccount(email, now = Date.now()) {
       demo?.state === 'expired'
         ? (demo.stageAt || now) - 30 * 60 * 1000
         : demo
-          ? (demo.stageAt || now) + 2 * 60 * 60 * 1000
+          ? now + 2 * 60 * 60 * 1000
           : trial.expires_at;
     return {
       kind: 'trial',
