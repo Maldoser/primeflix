@@ -187,15 +187,14 @@ export function publicTrial(trial) {
   if (!trial) return null;
 
   // Modo conferencia: mostra a tela de teste vencendo/vencido sem tocar na data real.
-  const demo =
-    trial.status === 'active' ? store.getTrialDemoState(trial.email_key) : null;
+  const demo = trial.status === 'active' ? demoTrialState(trial) : null;
   const expiresAt =
-    demo === 'expired'
-      ? Date.now() - 30 * 60 * 1000
-      : demo === 'expiring'
-        ? Date.now() + 2 * 60 * 60 * 1000
+    demo?.state === 'expired'
+      ? (demo.stageAt || Date.now()) - 30 * 60 * 1000
+      : demo
+        ? (demo.stageAt || Date.now()) + 2 * 60 * 60 * 1000
         : trial.expires_at;
-  const status = demo === 'expired' ? 'expired' : trial.status;
+  const status = demo?.state === 'expired' ? 'expired' : trial.status;
 
   return {
     id: trial.id,
@@ -203,8 +202,39 @@ export function publicTrial(trial) {
     status,
     expiresAt,
     active: status === 'active' && expiresAt > Date.now(),
-    demo: demo || null
+    demo: demo?.state || null,
+    demoAuto: Boolean(demo?.stageAt)
   };
+}
+
+/**
+ * Estado simulado do teste.
+ * - "expiring": mostra faltando pouco
+ * - "expired": mostra vencido
+ * - auto: comeca expirando e vira vencido no horario marcado (stageAt)
+ */
+export function demoTrialState(trial) {
+  if (!trial?.email_key) return null;
+  const raw = store.getTrialDemoState(trial.email_key);
+  if (!raw) return null;
+  if (raw === 'expiring' || raw === 'expired') return { state: raw, stageAt: 0 };
+
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed?.mode === 'auto') {
+      const stageAt = Number(parsed.stageAt) || 0;
+      return {
+        state: Date.now() >= stageAt ? 'expired' : 'expiring',
+        stageAt
+      };
+    }
+    if (parsed?.state === 'expiring' || parsed?.state === 'expired') {
+      return { state: parsed.state, stageAt: 0 };
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 /** Senha gerada no cadastro do teste, somente para a sessao dona da conta. */

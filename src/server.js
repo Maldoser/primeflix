@@ -1087,10 +1087,26 @@ async function handleAdminTrialDemo(req, res, id) {
   if (!trial) return sendJson(res, 404, { error: 'Teste não encontrado.' });
 
   const body = (await readJson(req).catch(() => null)) || {};
+
+  if (body.state === 'auto') {
+    const minutes = Number(body.minutes);
+    const wait = Number.isFinite(minutes) && minutes >= 1 && minutes <= 120 ? Math.floor(minutes) : 5;
+    store.setTrialDemoState(
+      trial.email_key,
+      JSON.stringify({ mode: 'auto', stageAt: Date.now() + wait * 60 * 1000 })
+    );
+    return sendJson(res, 200, {
+      ok: true,
+      demo: 'auto',
+      minutes: wait,
+      trial: publicTrial(store.getTrialById(id))
+    });
+  }
+
   const state = ['expiring', 'expired', 'off'].includes(body.state) ? body.state : null;
   if (!state) {
     return sendJson(res, 400, {
-      error: 'Estado inválido. Use expiring, expired ou off.'
+      error: 'Estado inválido. Use auto, expiring, expired ou off.'
     });
   }
 

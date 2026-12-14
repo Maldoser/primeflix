@@ -6,6 +6,7 @@ import {
   setAddonCollection
 } from './stremio.js';
 import * as store from './db.js';
+import { demoTrialState } from './trials.js';
 
 const ADDON_ID = 'com.primeflix.renovacao';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -145,8 +146,11 @@ export function renewalStreams(email, now = Date.now()) {
   const trial = store.getTrialByEmail(email);
   if (!trial || trial.status === 'deleted') return { streams: [] };
 
-  const remaining = trial.expires_at - now;
-  if (trial.status === 'expired') {
+  // Modo conferencia do vencimento: antecipa o aviso sem alterar a data real.
+  const demo = trial.status === 'active' ? demoTrialState(trial) : null;
+  const remaining =
+    demo?.state === 'expiring' ? 2 * 60 * 60 * 1000 : trial.expires_at - now;
+  if (demo?.state === 'expired' || trial.status === 'expired') {
     return {
       streams: [
         {
@@ -221,7 +225,15 @@ export function renewalAccount(email, now = Date.now()) {
   }
   if (trial) {
     const plan = findPlan(trial.plan_id) || findLegacyPlan(trial.plan_id);
-    const expired = trial.status === 'expired' || trial.expires_at <= now;
+    const demo = trial.status === 'active' ? demoTrialState(trial) : null;
+    const expired =
+      demo?.state === 'expired' || trial.status === 'expired' || trial.expires_at <= now;
+    const expiresAt =
+      demo?.state === 'expired'
+        ? (demo.stageAt || now) - 30 * 60 * 1000
+        : demo
+          ? (demo.stageAt || now) + 2 * 60 * 60 * 1000
+          : trial.expires_at;
     return {
       kind: 'trial',
       emailMasked: maskEmail(trial.email),
@@ -229,8 +241,8 @@ export function renewalAccount(email, now = Date.now()) {
       planName: plan?.name || trial.plan_id,
       priceCents: plan?.priceCents ?? null,
       status: expired ? 'trial_expired' : 'trial',
-      expiresAt: trial.expires_at,
-      hoursLeft: Math.max(0, Math.ceil((trial.expires_at - now) / (60 * 60 * 1000))),
+      expiresAt,
+      hoursLeft: Math.max(0, Math.ceil((expiresAt - now) / (60 * 60 * 1000))),
       isTrial: true
     };
   }

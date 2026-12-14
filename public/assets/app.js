@@ -2159,7 +2159,7 @@ function initAdmin() {
     button.disabled = true;
     button.textContent = 'Aplicando...';
     try {
-      await adminFetch(`/api/admin/trials/${encodeURIComponent(trial.id)}/demo`, {
+      const data = await adminFetch(`/api/admin/trials/${encodeURIComponent(trial.id)}/demo`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ state })
@@ -2167,7 +2167,9 @@ function initAdmin() {
       showAdminAlert(
         state === 'off'
           ? `Simulação desligada para ${trial.email}.`
-          : `Simulação aplicada em ${trial.email}. Entre na conta para ver a tela.`,
+          : state === 'auto'
+            ? `Simulação ligada por ${data.minutes} min. Entre no Stremio e abra um filme para ver o aviso.`
+            : `Simulação aplicada em ${trial.email}. Entre na conta para ver a tela.`,
         true
       );
       await loadAll();
@@ -2217,25 +2219,23 @@ function initAdmin() {
           off.addEventListener('click', () => setTrialDemo(trial, 'off', off));
           actions.append(off);
         } else if (trial.status === 'active') {
-          const expiring = el('button', {
-            class: 'btn btn-small btn-ghost',
+          const auto = el('button', {
+            class: 'btn btn-small',
             type: 'button',
-            text: 'Simular faltando 2h'
+            text: 'Simular vencimento (5 min)'
           });
-          expiring.addEventListener('click', () =>
-            setTrialDemo(trial, 'expiring', expiring)
-          );
+          auto.addEventListener('click', () => setTrialDemo(trial, 'auto', auto));
 
           const expired = el('button', {
             class: 'btn btn-small btn-ghost',
             type: 'button',
-            text: 'Simular vencido'
+            text: 'Simular vencido agora'
           });
           expired.addEventListener('click', () =>
             setTrialDemo(trial, 'expired', expired)
           );
 
-          actions.append(expiring, expired);
+          actions.append(auto, expired);
         }
 
         if (trial.status === 'active' || trial.status === 'expired') {
