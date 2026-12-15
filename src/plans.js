@@ -127,6 +127,18 @@ export function publicPlans() {
   });
 }
 
+/**
+ * Preco em reais, no formato brasileiro (R$ 17,90).
+ *
+ * Nao usa Intl: o Node do servidor roda com ICU reduzido e o pt-BR cai para
+ * en-US, entregando "R$17.90" para o cliente. Aqui o formato e literal.
+ */
 export function formatMoney(cents) {
-  return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const valor = Math.round(Number(cents) || 0);
+  const sinal = valor < 0 ? '-' : '';
+  const total = Math.abs(valor);
+  const reais = Math.floor(total / 100);
+  const centavos = String(total % 100).padStart(2, '0');
+  const inteiro = String(reais).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${sinal}R$ ${inteiro},${centavos}`;
 }
