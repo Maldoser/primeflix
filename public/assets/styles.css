@@ -4000,8 +4000,9 @@ img, svg {
   }
 
   .device-tab {
-    padding: 9px 14px;
+    padding: 11px 14px;
     font-size: 0.8rem;
+    min-height: 44px;
   }
 
   .tutorial-step {
@@ -4009,9 +4010,15 @@ img, svg {
     padding: 20px 0;
   }
 
+  /* mockup de celular ocupa a tela toda e alonga demais a página */
   .tutorial-figure {
-    max-width: 100%;
+    max-width: 300px;
+    margin-inline: auto;
     padding: 6px;
+  }
+
+  .tutorial-figure.is-wide {
+    max-width: 100%;
   }
 }
 
@@ -4268,5 +4275,84 @@ img, svg {
 
   .pref-field-top {
     flex-wrap: wrap;
+  }
+}
+
+/* ---------- alvos de toque no celular ---------- */
+
+@media (max-width: 700px) {
+  /* cabecalho: link da marca e botoes pequenos precisam de 44px de altura */
+  .brand,
+  .fx-brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .btn-small {
+    min-height: 44px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  /* caixa de marcar: o rotulo inteiro vira a area de toque */
+  .check-row {
+    min-height: 44px;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .check-row input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+
+  .site-footer a {
+    display: inline-block;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  /* passos do configurador */
+  .progress li {
+    min-height: 44px;
+  }
+
+  .chip {
+    min-height: 40px;
+  }
+
+  .chip-tool {
+    min-height: 32px;
+    font-size: 11px;
+  }
+
+  .preset {
+    min-height: 40px;
+  }
+
+  .switch {
+    min-width: 52px;
+  }
+
+  .select,
+  .input {
+    min-height: 50px;
+  }
+}
+
+/* rotulos dos passos voltam no celular (so o numero nao diz nada) */
+@media (max-width: 700px) {
+  .progress li {
+    font-size: 0;
+    gap: 6px;
+    padding: 0 6px;
+  }
+
+  .progress .lbl {
+    font-size: 10.5px;
+    font-weight: 650;
+    white-space: nowrap;
   }
 }

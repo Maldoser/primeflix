@@ -946,7 +946,7 @@
 @media (max-width: 760px) {
   .fx-hero-shade {
     background:
-      linear-gradient(180deg, rgba(11, 7, 22, 0.94) 0%, rgba(11, 7, 22, 0.74) 34%, rgba(11, 7, 22, 0.88) 74%, #0b0716 100%);
+      linear-gradient(180deg, rgba(11, 7, 22, 0.97) 0%, rgba(11, 7, 22, 0.93) 34%, rgba(11, 7, 22, 0.95) 72%, #0b0716 100%);
   }
 
   .fx-hero-inner::before {
