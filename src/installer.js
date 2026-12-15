@@ -34,7 +34,11 @@ export async function probeAddons(addonDefs) {
   return results;
 }
 
-/** Instala os addons validados na conta, sem duplicar o que ja existe. */
+/**
+ * Instala os addons validados na conta.
+ * Se o addon ja existe com outra configuracao, troca o endereco no mesmo lugar:
+ * a escolha nova vale na hora, sem ficar com duas copias.
+ */
 export async function installAddons(authKey, probedAddons) {
   const collection = await getAddonCollection(authKey);
   const removed = [];
@@ -47,13 +51,15 @@ export async function installAddons(authKey, probedAddons) {
     });
     return false;
   });
-  const knownIds = new Set(
-    addons
-      .map((addon) => addon?.manifest?.id)
-      .filter((id) => typeof id === 'string')
-  );
+
+  const indexById = new Map();
+  addons.forEach((addon, index) => {
+    const id = addon?.manifest?.id;
+    if (typeof id === 'string' && !indexById.has(id)) indexById.set(id, index);
+  });
 
   const added = [];
+  const updated = [];
   const skipped = [];
   const failed = [];
 
@@ -65,17 +71,33 @@ export async function installAddons(authKey, probedAddons) {
 
     try {
       const manifest = await fetchManifest(item.manifestUrl);
-      if (knownIds.has(manifest.id)) {
-        skipped.push({ key: item.key, title: item.title });
+      const existing = indexById.get(manifest.id);
+
+      if (existing != null) {
+        const previous = addons[existing] || {};
+        const previousUrl = previous.transportUrl || previous.url || '';
+        addons[existing] = {
+          ...previous,
+          transportUrl: item.manifestUrl,
+          url: item.manifestUrl,
+          transportName: 'http',
+          manifest
+        };
+        if (previousUrl === item.manifestUrl) {
+          skipped.push({ key: item.key, title: item.title });
+        } else {
+          updated.push({ key: item.key, title: item.title });
+        }
         continue;
       }
+
       addons.push({
         transportUrl: item.manifestUrl,
         transportName: 'http',
         manifest,
         flags: { official: false, protected: false }
       });
-      knownIds.add(manifest.id);
+      indexById.set(manifest.id, addons.length - 1);
       added.push({ key: item.key, title: item.title });
     } catch (error) {
       console.error('[install]', item.key, error?.message || error);
@@ -83,9 +105,16 @@ export async function installAddons(authKey, probedAddons) {
     }
   }
 
-  if (added.length > 0 || removed.length > 0) {
+  if (added.length > 0 || updated.length > 0 || removed.length > 0) {
     await setAddonCollection(authKey, addons);
   }
 
-  return { added, skipped, failed, removed, total: addons.length };
+  return {
+    added,
+    updated,
+    skipped,
+    failed,
+    removed,
+    total: addons.length
+  };
 }

@@ -95,6 +95,8 @@ function ensureColumn(table, column, definition) {
 
 ensureColumn('orders', 'email', 'TEXT');
 ensureColumn('trials', 'password_encrypted', 'TEXT');
+ensureColumn('trials', 'configs_json', 'TEXT');
+ensureColumn('subscriptions', 'configs_json', 'TEXT');
 ensureColumn('addon_health', 'version', 'TEXT');
 ensureColumn('addon_health', 'version_changed_at', 'INTEGER');
 ensureColumn('addon_health', 'previous_version', 'TEXT');
@@ -146,6 +148,9 @@ const stmts = {
   markTrialDeleteFailed: db.prepare(
     "UPDATE trials SET status = 'expired', last_error = ? WHERE id = ?"
   ),
+  setTrialConfigs: db.prepare(
+    'UPDATE trials SET configs_json = ? WHERE email_key = ?'
+  ),
 
   upsertAddonHealth: db.prepare(
     'INSERT INTO addon_health (key, title, url, ok, latency_ms, error, checked_at, consecutive_failures, last_ok_at, version, version_changed_at, previous_version, addon_name) ' +
@@ -184,6 +189,9 @@ const stmts = {
   ),
   attachSubscriptionAccount: db.prepare(
     'UPDATE subscriptions SET auth_key_encrypted = COALESCE(?, auth_key_encrypted), addons_json = COALESCE(?, addons_json), updated_at = ? WHERE email_key = ?'
+  ),
+  setSubscriptionConfigs: db.prepare(
+    'UPDATE subscriptions SET configs_json = ?, updated_at = ? WHERE email_key = ?'
   ),
   markSubscriptionSuspended: db.prepare(
     "UPDATE subscriptions SET status = 'suspended', suspended_at = ?, last_error = ?, updated_at = ? WHERE email_key = ?"
@@ -380,6 +388,17 @@ export function attachSubscriptionAccount({
     String(email).trim().toLowerCase()
   );
   return getSubscriptionByEmail(email);
+}
+
+/**
+ * Guarda as escolhas do configurador (qualidades, audio, idiomas, catalogos)
+ * para o reapply nao trocar o addon do cliente pela configuracao padrao.
+ */
+export function saveAccountConfigs(email, configs) {
+  const key = String(email).trim().toLowerCase();
+  const json = JSON.stringify(configs && typeof configs === 'object' ? configs : {});
+  stmts.setTrialConfigs.run(json, key);
+  stmts.setSubscriptionConfigs.run(json, Date.now(), key);
 }
 
 export function markSubscriptionSuspended(email, message = null, at = Date.now()) {

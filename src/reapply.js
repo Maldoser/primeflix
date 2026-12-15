@@ -68,13 +68,42 @@ function managedFor(url, defs) {
 }
 
 /** Endereco atual do addon para esse cliente, preservando a escolha dele. */
-function targetUrlFor(key, url, email) {
+function targetUrlFor(key, url, email, configs = {}) {
+  const saved = configs && typeof configs[key] === 'object' ? configs[key] : {};
   if (key === 'frost') {
     const code = frostLangFromUrl(url) || 'pt-none';
-    const secundario = code.split('-')[1] || 'none';
-    return buildAddon('frost', { idiomaSecundario: secundario }, { email }).manifestUrl;
+    const fromUrl = { idiomaSecundario: code.split('-')[1] || 'none' };
+    return buildAddon(
+      'frost',
+      { ...defaultConfigFor('frost'), ...fromUrl, ...saved },
+      { email }
+    ).manifestUrl;
   }
-  return buildAddon(key, defaultConfigFor(key), { email }).manifestUrl;
+  return buildAddon(
+    key,
+    { ...defaultConfigFor(key), ...saved },
+    { email }
+  ).manifestUrl;
+}
+
+/** Escolhas guardadas no banco, se existirem. */
+function configsOf(row) {
+  try {
+    const parsed = JSON.parse(row?.configs_json || 'null');
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Configuracao da conta. Quem comecou no teste e depois assinou pode ter as
+ * escolhas so na linha do teste: nesse caso elas valem para a assinatura.
+ */
+function accountConfigs(account) {
+  const own = configsOf(account);
+  if (Object.keys(own).length) return own;
+  return configsOf(store.getTrialByEmail(account.email));
 }
 
 function authKeyOf(subscription) {
@@ -149,7 +178,7 @@ export async function reorderAccountAddons(authKey, email, planId) {
   return { reordered: true };
 }
 
-export async function planCollection(collection, email = '', planId = '') {
+export async function planCollection(collection, email = '', planId = '', configs = {}) {
   const defs = managedDefs(email);
   const seen = new Set();
   const seenKeys = new Set();
@@ -158,6 +187,8 @@ export async function planCollection(collection, email = '', planId = '') {
   const removed = [];
   const added = [];
   const pending = [];
+  // Quem desmarcou o +18 no configurador nao pode ficar com ele na conta.
+  const adultoOff = Boolean(configs?.adulto) && configs.adulto.enabled !== true;
 
   for (const addon of collection) {
     const reason = removalReason(addon);
@@ -168,9 +199,16 @@ export async function planCollection(collection, email = '', planId = '') {
 
     const url = addon?.transportUrl || addon?.url || '';
     const managed = managedFor(url, defs);
+    if (managed && managed.key === 'adulto' && adultoOff) {
+      removed.push({
+        key: 'adulto',
+        title: addon?.manifest?.name || 'Prime Flix +18'
+      });
+      continue;
+    }
     if (managed) {
       seenKeys.add(managed.key);
-      const target = targetUrlFor(managed.key, url, email);
+      const target = targetUrlFor(managed.key, url, email, configs);
       if (url !== target) swaps.push({ key: managed.key, from: url, to: target });
       if (seen.has(target)) continue;
       seen.add(target);
@@ -185,7 +223,8 @@ export async function planCollection(collection, email = '', planId = '') {
 
   for (const key of planKeysFor(planId)) {
     if (seenKeys.has(key)) continue;
-    const def = buildAddon(key, defaultConfigFor(key), { email });
+    const saved = configs && typeof configs[key] === 'object' ? configs[key] : {};
+    const def = buildAddon(key, { ...defaultConfigFor(key), ...saved }, { email });
     if (seen.has(def.manifestUrl)) continue;
     try {
       const manifest = await fetchManifest(def.manifestUrl);
@@ -257,7 +296,8 @@ export async function reapplyAddonCollection({ dryRun = false, onProgress = null
       const plan = await planCollection(
         collection.addons,
         subscription.email,
-        subscription.plan_id
+        subscription.plan_id,
+        accountConfigs(subscription)
       );
       const renewalPending = renewalNeedsUpdate(collection.addons, subscription.email);
 

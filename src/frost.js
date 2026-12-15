@@ -309,24 +309,26 @@ export async function frostRelay(action, code = 'pt-none') {
   if (!base) return null;
 
   // Repeticao dentro de 1 minuto sai da memoria: responde na hora, como o Torrentio.
-  const lang = normalizeFrostLang(code) || 'pt-none';
-  const cacheKey = `${lang}|${action}`;
-  const cached = relayCache.get(cacheKey);
-  if (cached && Date.now() - cached.at < RELAY_TTL_MS) return cached.data;
-
-  try {
-    const data = await fetchJson(`${base}/${action}`);
-    const result = action.startsWith('stream/')
-      ? filterLanguage(rebrand(data), lang)
-      : data;
-
+  // O cache guarda a resposta do provedor e o idioma entra por cima, porque cada
+  // cliente escolheu um secundario diferente.
+  const cached = relayCache.get(action);
+  let raw;
+  if (cached && Date.now() - cached.at < RELAY_TTL_MS) {
+    raw = cached.data;
+  } else {
+    try {
+      raw = await fetchJson(`${base}/${action}`);
+    } catch (error) {
+      console.error('[frost] relay', action, error?.message || error);
+      return { streams: [] };
+    }
     if (relayCache.size >= RELAY_MAX) {
       relayCache.delete(relayCache.keys().next().value);
     }
-    relayCache.set(cacheKey, { at: Date.now(), data: result });
-    return result;
-  } catch (error) {
-    console.error('[frost] relay', action, error?.message || error);
-    return { streams: [] };
+    relayCache.set(action, { at: Date.now(), data: raw });
   }
+
+  if (!action.startsWith('stream/')) return raw;
+  const lang = normalizeFrostLang(code) || 'pt-none';
+  return filterLanguage(rebrand(raw), lang);
 }

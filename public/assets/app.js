@@ -311,6 +311,24 @@ function initWizard() {
     }
   }
 
+  /** Aplica escolhas ja salvas (do servidor ou da propria aba) em cima do padrao. */
+  function applyConfigs(source) {
+    if (!source || typeof source !== 'object') return false;
+    let changed = false;
+    for (const addon of state.addons) {
+      const saved = source[addon.key];
+      if (!saved || typeof saved !== 'object') continue;
+      const current = state.configs[addon.key] || {};
+      for (const key of Object.keys(current)) {
+        if (!(key in saved)) continue;
+        const next = saved[key];
+        if (JSON.stringify(current[key]) !== JSON.stringify(next)) changed = true;
+        current[key] = Array.isArray(next) ? [...next] : next;
+      }
+    }
+    return changed;
+  }
+
   /* ---- payment ---- */
 
   function stopPolling() {
@@ -1285,6 +1303,7 @@ function initWizard() {
     };
 
     listFor('Aplicados agora', data.added, null, (item) => item.title);
+    listFor('Atualizados', data.updated, null, (item) => item.title);
     listFor('Removidos', data.removed, 'warn', (item) => item.title);
     listFor('Já estavam configurados', data.skipped, null, (item) => item.title);
 
@@ -1329,15 +1348,7 @@ function initWizard() {
         try {
           const parsed = JSON.parse(savedConfigs);
           if (parsed.planId === state.plan.id && parsed.configs) {
-            for (const addon of state.addons) {
-              const saved = parsed.configs[addon.key];
-              if (saved && typeof saved === 'object') {
-                const current = state.configs[addon.key] || {};
-                for (const key of Object.keys(current)) {
-                  if (key in saved) current[key] = saved[key];
-                }
-              }
-            }
+            applyConfigs(parsed.configs);
           }
         } catch {
           /* preferências antigas inválidas: ignora */
@@ -1368,6 +1379,11 @@ function initWizard() {
 
       const session = await api('/api/session');
       setTrial(session.trial || null);
+      if (session.connected && session.configs) {
+        // Sem rascunho nesta aba, o configurador abre como a pessoa deixou.
+        const hasDraft = Boolean(sessionStorage.getItem('stremioConfigs'));
+        if (!hasDraft && applyConfigs(session.configs)) renderPreferences();
+      }
       if (state.orderStatus === 'used') {
         setSession(session.connected ? session.user : null);
         renderUsedOrder({ email: state.orderEmail });

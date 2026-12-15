@@ -627,6 +627,16 @@ export function sanitizeConfig(key, raw) {
   return clean;
 }
 
+/** Limpa as escolhas de todos os addons antes de guardar no banco. */
+export function sanitizeConfigs(raw) {
+  const input = raw && typeof raw === 'object' ? raw : {};
+  const clean = {};
+  for (const key of addonKeys) {
+    clean[key] = sanitizeConfig(key, input[key]);
+  }
+  return clean;
+}
+
 /** Monta a definicao interna de um grupo: rotulo generico e a URL final do manifest. */
 export function buildAddon(key, rawConfig, context = {}) {
   const addon = addonCatalog[key];

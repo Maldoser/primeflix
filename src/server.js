@@ -15,7 +15,9 @@ import {
   addonCatalog,
   buildAddon,
   defaultConfigFor,
-  publicAddonSchema
+  publicAddonSchema,
+  sanitizeConfig,
+  sanitizeConfigs
 } from './catalog.js';
 import { probeAddons, installAddons } from './installer.js';
 import {
@@ -291,9 +293,7 @@ function buildDefs(plan, configs, email = '') {
   const source = configs && typeof configs === 'object' ? configs : {};
   return planAddons(plan)
     .filter((key) => key !== 'adulto' || source.adulto?.enabled === true)
-    .map((key) =>
-      buildAddon(key, source[key] ?? defaultConfigFor(key), { email })
-    );
+    .map((key) => buildAddon(key, sanitizeConfig(key, source[key]), { email }));
 }
 
 /** So o que o navegador precisa: chave generica, rotulo, status e dica. */
@@ -579,11 +579,26 @@ function handleSession(req, res) {
   const session = readSession(req);
   if (!session) return sendJson(res, 200, { connected: false });
   const trial = store.getTrialByEmail(session.email);
+  const subscription = store.getSubscriptionByEmail(session.email);
   return sendJson(res, 200, {
     connected: true,
     user: { email: session.email },
-    trial: publicTrial(trial)
+    trial: publicTrial(trial),
+    configs: savedConfigs(trial, subscription)
   });
+}
+
+/** Escolhas ja salvas, para o configurador abrir como a pessoa deixou. */
+function savedConfigs(...rows) {
+  for (const row of rows) {
+    try {
+      const parsed = JSON.parse(row?.configs_json || 'null');
+      if (parsed && typeof parsed === 'object') return parsed;
+    } catch {
+      /* coluna vazia ou corrompida: tenta a proxima */
+    }
+  }
+  return null;
 }
 
 function handleDisconnect(req, res) {
@@ -666,6 +681,9 @@ async function handleInstall(req, res, body) {
 
   const result = await installAddons(session.authKey, probed);
   const installedAddons = probed.map((item) => item.manifestUrl);
+
+  // Guarda o que a pessoa escolheu: o reapply nao pode voltar para o padrao.
+  store.saveAccountConfigs(session.email, sanitizeConfigs(body.configs));
 
   if (orderPaid) {
     await recordOrderSubscription(store.getOrder(orderId), session.email);
@@ -929,7 +947,8 @@ async function handleFrostAddon(req, res, pathname) {
   const token = decodeURIComponent(partes[0] || '');
   const lang = normalizeFrostLang(partes[1]);
   const action = partes.slice(2).join('/');
-  if (!frostEmailFromToken(token)) {
+  const email = frostEmailFromToken(token);
+  if (!email) {
     return sendAddonJson(res, 404, { error: 'Não encontrado.' });
   }
   if (!lang) {
