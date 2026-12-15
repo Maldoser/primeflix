@@ -17,7 +17,12 @@ import {
   defaultConfigFor,
   publicAddonSchema,
   sanitizeConfig,
-  sanitizeConfigs
+  sanitizeConfigs,
+  preferenceSchema,
+  normalizePreferences,
+  sanitizePreferences,
+  configsFromPreferences,
+  disabledAddonKeys
 } from './catalog.js';
 import { probeAddons, installAddons } from './installer.js';
 import {
@@ -289,11 +294,13 @@ function planAddons(plan) {
   return plan.addons.filter((key) => Boolean(addonCatalog[key]));
 }
 
-function buildDefs(plan, configs, email = '') {
-  const source = configs && typeof configs === 'object' ? configs : {};
+function buildDefs(plan, prefs, email = '') {
+  const preferences = normalizePreferences(prefs);
+  const configs = configsFromPreferences(preferences);
+  const disabled = new Set(disabledAddonKeys(preferences));
   return planAddons(plan)
-    .filter((key) => key !== 'adulto' || source.adulto?.enabled === true)
-    .map((key) => buildAddon(key, sanitizeConfig(key, source[key]), { email }));
+    .filter((key) => !disabled.has(key))
+    .map((key) => buildAddon(key, configs[key] ?? defaultConfigFor(key), { email }));
 }
 
 /** So o que o navegador precisa: chave generica, rotulo, status e dica. */
@@ -584,7 +591,7 @@ function handleSession(req, res) {
     connected: true,
     user: { email: session.email },
     trial: publicTrial(trial),
-    configs: savedConfigs(trial, subscription)
+    preferences: savedConfigs(trial, subscription)
   });
 }
 
@@ -593,7 +600,7 @@ function savedConfigs(...rows) {
   for (const row of rows) {
     try {
       const parsed = JSON.parse(row?.configs_json || 'null');
-      if (parsed && typeof parsed === 'object') return parsed;
+      if (parsed && typeof parsed === 'object') return normalizePreferences(parsed);
     } catch {
       /* coluna vazia ou corrompida: tenta a proxima */
     }
@@ -615,7 +622,7 @@ async function handlePreview(req, res, body) {
   const plan = findPlan(typeof body.planId === 'string' ? body.planId : '');
   if (!plan) return sendJson(res, 404, { error: 'Plano não encontrado.' });
 
-  const defs = buildDefs(plan, body.configs, body.email || 'preview@primeflix.local');
+  const defs = buildDefs(plan, body.prefs ?? body.configs, body.email || 'preview@primeflix.local');
   const probed = await probeAddons(defs);
   return sendJson(res, 200, {
     addons: publicProbe(probed),
@@ -675,7 +682,7 @@ async function handleInstall(req, res, body) {
     });
   }
 
-  const defs = buildDefs(plan, body.configs, session.email);
+  const defs = buildDefs(plan, body.prefs ?? body.configs, session.email);
   // Addon fora do ar agora nao trava a instalacao: entra na proxima atualizacao.
   const probed = await probeAddons(defs);
 
@@ -683,7 +690,10 @@ async function handleInstall(req, res, body) {
   const installedAddons = probed.map((item) => item.manifestUrl);
 
   // Guarda o que a pessoa escolheu: o reapply nao pode voltar para o padrao.
-  store.saveAccountConfigs(session.email, sanitizeConfigs(body.configs));
+  store.saveAccountConfigs(
+    session.email,
+    sanitizePreferences(normalizePreferences(body.prefs ?? body.configs))
+  );
 
   if (orderPaid) {
     await recordOrderSubscription(store.getOrder(orderId), session.email);
@@ -1312,6 +1322,7 @@ const server = http.createServer(async (req, res) => {
         paymentMode: paymentMode(),
         plan: { id: plan.id, name: plan.name, price: plan.priceCents },
         review,
+        preferences: preferenceSchema(),
         addons: publicAddonSchema(planAddons(plan), { includeHidden: review })
       });
     }

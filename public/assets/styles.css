@@ -4219,3 +4219,54 @@ img, svg {
     align-items: flex-start;
   }
 }
+
+/* ---------- preferencias unificadas (configurador) ---------- */
+
+.pref-group {
+  margin-top: 18px;
+  padding: 20px;
+  border: 1px solid var(--stroke-soft);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.pref-group-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #efe9ff;
+}
+
+.pref-field {
+  margin-top: 18px;
+}
+
+.pref-field-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pref-field .chips {
+  margin-top: 10px;
+}
+
+.pref-group .switch-row:first-of-type {
+  margin-top: 12px;
+}
+
+.pref-group + .pref-group {
+  margin-top: 12px;
+}
+
+@media (max-width: 560px) {
+  .pref-group {
+    padding: 16px;
+  }
+
+  .pref-field-top {
+    flex-wrap: wrap;
+  }
+}

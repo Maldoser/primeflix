@@ -2,6 +2,11 @@ import { decrypt } from './crypto.js';
 import { config } from './config.js';
 import { getAddonCollection, setAddonCollection, fetchManifest } from './stremio.js';
 import { addonCatalog, buildAddon, defaultConfigFor } from './catalog.js';
+import {
+  configsFromPreferences,
+  normalizePreferences,
+  disabledAddonKeys
+} from './catalog.js';
 import { findPlan, findLegacyPlan } from './plans.js';
 import { removalReason, removalLabel } from './cleanup.js';
 import { ensureRenewalAddon, renewalNeedsUpdate } from './renewal.js';
@@ -97,13 +102,15 @@ function configsOf(row) {
 }
 
 /**
- * Configuracao da conta. Quem comecou no teste e depois assinou pode ter as
+ * Preferencia da conta. Quem comecou no teste e depois assinou pode ter as
  * escolhas so na linha do teste: nesse caso elas valem para a assinatura.
  */
-function accountConfigs(account) {
+function accountPreferences(account) {
   const own = configsOf(account);
-  if (Object.keys(own).length) return own;
-  return configsOf(store.getTrialByEmail(account.email));
+  if (Object.keys(own).length) return normalizePreferences(own);
+  const trial = store.getTrialByEmail(account.email);
+  const fromTrial = configsOf(trial);
+  return Object.keys(fromTrial).length ? normalizePreferences(fromTrial) : null;
 }
 
 function authKeyOf(subscription) {
@@ -178,8 +185,10 @@ export async function reorderAccountAddons(authKey, email, planId) {
   return { reordered: true };
 }
 
-export async function planCollection(collection, email = '', planId = '', configs = {}) {
+export async function planCollection(collection, email = '', planId = '', prefs = null) {
   const defs = managedDefs(email);
+  const configs = prefs ? configsFromPreferences(prefs) : {};
+  const disabled = new Set(prefs ? disabledAddonKeys(prefs) : []);
   const seen = new Set();
   const seenKeys = new Set();
   const next = [];
@@ -187,8 +196,6 @@ export async function planCollection(collection, email = '', planId = '', config
   const removed = [];
   const added = [];
   const pending = [];
-  // Quem desmarcou o +18 no configurador nao pode ficar com ele na conta.
-  const adultoOff = Boolean(configs?.adulto) && configs.adulto.enabled !== true;
 
   for (const addon of collection) {
     const reason = removalReason(addon);
@@ -199,10 +206,10 @@ export async function planCollection(collection, email = '', planId = '', config
 
     const url = addon?.transportUrl || addon?.url || '';
     const managed = managedFor(url, defs);
-    if (managed && managed.key === 'adulto' && adultoOff) {
+    if (managed && disabled.has(managed.key)) {
       removed.push({
-        key: 'adulto',
-        title: addon?.manifest?.name || 'Prime Flix +18'
+        key: managed.key,
+        title: addon?.manifest?.name || addonCatalog[managed.key]?.title || managed.key
       });
       continue;
     }
@@ -222,7 +229,7 @@ export async function planCollection(collection, email = '', planId = '', config
   }
 
   for (const key of planKeysFor(planId)) {
-    if (seenKeys.has(key)) continue;
+    if (seenKeys.has(key) || disabled.has(key)) continue;
     const saved = configs && typeof configs[key] === 'object' ? configs[key] : {};
     const def = buildAddon(key, { ...defaultConfigFor(key), ...saved }, { email });
     if (seen.has(def.manifestUrl)) continue;
@@ -297,7 +304,7 @@ export async function reapplyAddonCollection({ dryRun = false, onProgress = null
         collection.addons,
         subscription.email,
         subscription.plan_id,
-        accountConfigs(subscription)
+        accountPreferences(subscription)
       );
       const renewalPending = renewalNeedsUpdate(collection.addons, subscription.email);
 

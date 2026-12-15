@@ -678,3 +678,282 @@ export function publicAddonSchema(keys, options = {}) {
     };
   });
 }
+
+/* ---------- preferencias unificadas do configurador ---------- */
+
+/** Resolucao escolhida no site -> codigo de exclusao do Torrentio. */
+const RESOLUTION_TO_TORRENTIO = [
+  ['4k', '4k'],
+  ['1080p', '1080p'],
+  ['720p', '720p'],
+  ['sd', '480p']
+];
+
+/** Tipos de arquivo que nunca interessam ao cliente comum. */
+const TORRENTIO_JUNK_EXCLUDE = [
+  'brremux',
+  'hdrall',
+  'dolbyvision',
+  'dolbyvisionwithhdr',
+  'threed',
+  'other',
+  'scr',
+  'unknown'
+];
+
+const preferenceFields = [
+  {
+    key: 'qualities',
+    label: 'Qualidade do vídeo',
+    hint: 'Aparecem só as qualidades marcadas.',
+    type: 'multi',
+    min: 1,
+    min: 1,
+    options: [
+      { value: '4k', label: '4K' },
+      { value: '1080p', label: 'Full HD' },
+      { value: '720p', label: 'HD' },
+      { value: 'sd', label: 'Econômica' }
+    ],
+    default: ['4k', '1080p', '720p', 'sd']
+  },
+  {
+    key: 'audio',
+    label: 'Áudio',
+    hint: 'Pode marcar os dois.',
+    type: 'multi',
+    min: 1,
+    options: fenixAudio,
+    default: ['dublado', 'legendado']
+  },
+  {
+    key: 'idiomaSecundario',
+    label: 'Idioma extra',
+    hint: 'O português entra sempre. Escolha outro para ver fontes em inglês, espanhol...',
+    type: 'select',
+    options: frostSecondaryLanguages,
+    default: 'none'
+  },
+  {
+    key: 'catalogs',
+    label: 'Serviços que você assiste',
+    hint: 'As fileiras de cada serviço aparecem na tela inicial do Stremio.',
+    type: 'multi',
+    min: 1,
+    large: true,
+    options: streamingProviders,
+    default: streamingDefault
+  },
+  {
+    key: 'lancamentos',
+    label: 'Fileiras de lançamentos',
+    hint: 'Filmes e séries populares, recentes e episódios novos.',
+    type: 'toggle',
+    default: true
+  },
+  {
+    key: 'tv',
+    label: 'Canais de TV ao vivo',
+    hint: 'Mais de 100 canais abertos e fechados, direto no app.',
+    type: 'toggle',
+    default: true
+  },
+  {
+    key: 'extras',
+    label: 'Mais players',
+    hint: 'Mais opções de fonte na hora de dar play. Deixe ligado.',
+    type: 'toggle',
+    default: true
+  },
+  {
+    key: 'adulto',
+    label: 'Conteúdo +18',
+    hint: 'Addon separado, com fontes próprias. Só instala se você ligar.',
+    type: 'toggle',
+    default: false
+  }
+];
+
+const preferenceGroups = [
+  { key: 'media', title: 'Vídeo e áudio', fields: ['qualities', 'audio', 'idiomaSecundario'] },
+  { key: 'catalogos', title: 'Catálogos na tela inicial', fields: ['catalogs'] },
+  { key: 'extras', title: 'O que mais você quer', fields: ['lancamentos', 'tv', 'extras', 'adulto'] }
+];
+
+const preferencePresets = [
+  { id: 'recomendado', label: 'Recomendado', values: {} },
+  { id: 'qualidade', label: 'Máxima qualidade', values: { qualities: ['4k', '1080p'] } },
+  { id: 'leve', label: 'Mais leve', values: { qualities: ['720p', 'sd'] } }
+];
+
+function preferenceField(key) {
+  return preferenceFields.find((field) => field.key === key) || null;
+}
+
+function cloneDefault(value) {
+  return Array.isArray(value) ? [...value] : value;
+}
+
+export function defaultPreferences() {
+  return Object.fromEntries(
+    preferenceFields.map((field) => [field.key, cloneDefault(field.default)])
+  );
+}
+
+/** O objeto guardado e a preferencia unificada (tem `qualities` ou os liga/desliga)? */
+export function isPreferences(raw) {
+  if (!raw || typeof raw !== 'object') return false;
+  return (
+    Array.isArray(raw.qualities) ||
+    typeof raw.extras === 'boolean' ||
+    typeof raw.tv === 'boolean' ||
+    typeof raw.lancamentos === 'boolean'
+  );
+}
+
+export function sanitizePreferences(raw) {
+  const input = raw && typeof raw === 'object' ? raw : {};
+  const clean = {};
+
+  for (const field of preferenceFields) {
+    const value = input[field.key];
+
+    if (field.type === 'multi') {
+      const allowed = field.options.map((option) => option.value);
+      const selected = Array.isArray(value)
+        ? pickAllowed(value.filter((item) => typeof item === 'string'), allowed)
+        : [...field.default];
+      clean[field.key] =
+        field.min && selected.length < field.min ? [...field.default] : selected;
+      continue;
+    }
+
+    if (field.type === 'select') {
+      const allowed = field.options.map((option) => option.value);
+      clean[field.key] = allowed.includes(value) ? value : field.default;
+      continue;
+    }
+
+    clean[field.key] = typeof value === 'boolean' ? value : field.default;
+  }
+
+  return clean;
+}
+
+/** Converte o formato antigo (uma configuracao por addon) para a preferencia unica. */
+export function preferencesFromConfigs(configs) {
+  const base = defaultPreferences();
+  if (!configs || typeof configs !== 'object') return base;
+
+  const conteudo = configs.conteudo && typeof configs.conteudo === 'object' ? configs.conteudo : {};
+  const frost = configs.frost && typeof configs.frost === 'object' ? configs.frost : {};
+  const catalogos = configs.catalogos && typeof configs.catalogos === 'object' ? configs.catalogos : {};
+
+  const adultoRaw = configs.adulto;
+  const adulto = adultoRaw && typeof adultoRaw === 'object'
+    ? adultoRaw.enabled === true
+    : adultoRaw === true;
+
+  return sanitizePreferences({
+    qualities: conteudo.qualities ?? base.qualities,
+    audio: conteudo.audio ?? base.audio,
+    idiomaSecundario: frost.idiomaSecundario ?? base.idiomaSecundario,
+    catalogs: catalogos.providers ?? base.catalogs,
+    lancamentos: Array.isArray(conteudo.catalogs)
+      ? conteudo.catalogs.some((value) => value !== 'none')
+      : base.lancamentos,
+    tv: configs.frost ? true : base.tv,
+    extras: Boolean(configs.fontes),
+    adulto
+  });
+}
+
+/** Aceita a preferencia nova ou o formato antigo e devolve sempre a nova. */
+export function normalizePreferences(raw) {
+  if (isPreferences(raw)) return sanitizePreferences(raw);
+  if (raw && typeof raw === 'object' && (raw.conteudo || raw.fontes || raw.frost || raw.catalogos)) {
+    return preferencesFromConfigs(raw);
+  }
+  return sanitizePreferences(raw);
+}
+
+/** Traduz a escolha unica do cliente nas configuracoes internas de cada addon. */
+export function configsFromPreferences(raw) {
+  const prefs = sanitizePreferences(raw);
+  const chosenResolutions = new Set(
+    prefs.qualities.map((quality) => {
+      const pair = RESOLUTION_TO_TORRENTIO.find(([key]) => key === quality);
+      return pair ? pair[1] : quality;
+    })
+  );
+  const exclude = [
+    ...TORRENTIO_JUNK_EXCLUDE,
+    ...RESOLUTION_TO_TORRENTIO.map(([, value]) => value).filter(
+      (value) => !chosenResolutions.has(value)
+    )
+  ];
+  const allFenixCatalogs = fenixCatalogs.map((item) => item.value);
+  // Audio vale para as tres fontes: dublado prioriza releases em portugues,
+  // so legendado prioriza o audio original (quase sempre ingles).
+  const torrentioLanguage = prefs.audio.includes('dublado') ? 'portuguese' : 'english';
+
+  return {
+    conteudo: sanitizeConfig('conteudo', {
+      ...defaultConfigFor('conteudo'),
+      qualities: prefs.qualities,
+      audio: prefs.audio,
+      catalogs: prefs.lancamentos ? allFenixCatalogs : ['none']
+    }),
+    fontes: sanitizeConfig('fontes', {
+      ...defaultConfigFor('fontes'),
+      language: torrentioLanguage,
+      exclude: [...new Set(exclude)]
+    }),
+    frost: sanitizeConfig('frost', {
+      ...defaultConfigFor('frost'),
+      idiomaSecundario: prefs.idiomaSecundario
+    }),
+    catalogos: sanitizeConfig('catalogos', {
+      ...defaultConfigFor('catalogos'),
+      providers: prefs.catalogs
+    }),
+    adulto: { enabled: prefs.adulto === true }
+  };
+}
+
+/** Addons que a preferencia manda nao instalar (ou tirar da conta). */
+export function disabledAddonKeys(raw) {
+  const prefs = sanitizePreferences(raw);
+  const disabled = [];
+  if (!prefs.tv) disabled.push('frost');
+  if (!prefs.extras) disabled.push('fontes');
+  if (!prefs.adulto) disabled.push('adulto');
+  return disabled;
+}
+
+/** Schema enviado para o navegador: grupos, campos e valores padrao. */
+export function preferenceSchema() {
+  return {
+    groups: preferenceGroups.map((group) => ({
+      key: group.key,
+      title: group.title,
+      fields: group.fields.filter((key) => preferenceField(key))
+    })),
+    fields: preferenceFields.map((field) => ({
+      key: field.key,
+      label: field.label,
+      hint: field.hint || '',
+      type: field.type,
+      min: field.min,
+      large: field.large === true,
+      options: (field.options || []).map((option) => ({ ...option })),
+      default: cloneDefault(field.default)
+    })),
+    presets: preferencePresets.map((preset) => ({
+      id: preset.id,
+      label: preset.label,
+      values: { ...preset.values }
+    })),
+    defaults: defaultPreferences()
+  };
+}

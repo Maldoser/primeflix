@@ -151,9 +151,6 @@ function initWizard() {
   const addonsRoot = document.querySelector('#addons-root');
   const prefsSubmit = document.querySelector('#prefs-submit');
   const prefsBack = document.querySelector('#prefs-back');
-  const advancedZone = document.querySelector('#advanced-zone');
-  const advancedToggle = document.querySelector('#advanced-toggle');
-  const advancedNote = document.querySelector('#advanced-note');
   const previewRoot = document.querySelector('#preview-root');
   const previewArea = document.querySelector('#preview-area');
   const successArea = document.querySelector('#success-area');
@@ -177,7 +174,9 @@ function initWizard() {
     plan: null,
     paymentMode: 'off',
     addons: [],
-    configs: {},
+    preferences: null,
+    fields: [],
+    prefs: {},
     session: null,
     orderId: new URLSearchParams(location.search).get('pedido') || '',
     orderPaid: false,
@@ -187,7 +186,6 @@ function initWizard() {
     step: 1,
     preview: null,
     preset: 'recomendado',
-    showAdvanced: false,
     review: false,
     trial: null,
     trialAccess: null,
@@ -304,27 +302,20 @@ function initWizard() {
     sideInstallCount.textContent = 'Tudo é aplicado na sua conta em 1 clique.';
   }
 
-  function resetConfigs() {
-    state.configs = {};
-    for (const addon of state.addons) {
-      state.configs[addon.key] = JSON.parse(JSON.stringify(addon.defaults));
-    }
+  function resetPreferences() {
+    const defaults = state.preferences?.defaults || {};
+    state.prefs = JSON.parse(JSON.stringify(defaults));
   }
 
   /** Aplica escolhas ja salvas (do servidor ou da propria aba) em cima do padrao. */
-  function applyConfigs(source) {
+  function applyPreferences(source) {
     if (!source || typeof source !== 'object') return false;
     let changed = false;
-    for (const addon of state.addons) {
-      const saved = source[addon.key];
-      if (!saved || typeof saved !== 'object') continue;
-      const current = state.configs[addon.key] || {};
-      for (const key of Object.keys(current)) {
-        if (!(key in saved)) continue;
-        const next = saved[key];
-        if (JSON.stringify(current[key]) !== JSON.stringify(next)) changed = true;
-        current[key] = Array.isArray(next) ? [...next] : next;
-      }
+    for (const field of state.fields) {
+      if (!(field.key in source)) continue;
+      const next = source[field.key];
+      if (JSON.stringify(state.prefs[field.key]) !== JSON.stringify(next)) changed = true;
+      state.prefs[field.key] = Array.isArray(next) ? [...next] : next;
     }
     return changed;
   }
@@ -400,7 +391,7 @@ function initWizard() {
     );
 
     sessionStorage.removeItem('stremioOrder');
-    sessionStorage.removeItem('stremioConfigs');
+    sessionStorage.removeItem('stremioPrefs');
   }
 
   async function checkOrder() {
@@ -450,7 +441,7 @@ function initWizard() {
       state.orderPaid = false;
       state.orderStatus = checkout.status;
       sessionStorage.setItem('stremioOrder', JSON.stringify({ planId: state.plan.id, checkout }));
-      sessionStorage.setItem('stremioConfigs', JSON.stringify({ planId: state.plan.id, configs: state.configs }));
+      sessionStorage.setItem('stremioPrefs', JSON.stringify({ planId: state.plan.id, prefs: state.prefs }));
 
       const url = new URL(location.href);
       url.searchParams.set('plano', state.plan.id);
@@ -652,429 +643,7 @@ function initWizard() {
     goTo(1);
   });
 
-  /* ---- preferences ---- */
-
-  function updateSummaryCount() {
-    /* o resumo lateral ja lista os addons do plano */
-  }
-
-  function refreshDepends() {
-    for (const block of addonsRoot.querySelectorAll('.addon-block')) {
-      const addonKey = block.dataset.addon;
-      const config = state.configs[addonKey] || {};
-      for (const node of block.querySelectorAll('[data-depends-key]')) {
-        const key = node.dataset.dependsKey;
-        const value = String(config[key]);
-        const notList = (node.dataset.dependsNot || '').split(',').filter(Boolean);
-        const equalsList = (node.dataset.dependsEquals || '').split(',').filter(Boolean);
-        const visible = equalsList.length
-          ? equalsList.includes(value)
-          : !notList.includes(value);
-        node.classList.toggle('hidden', !visible);
-      }
-    }
-    updateSummaryCount();
-  }
-
-  function renderField(addon, field) {
-    const block = el('div', { class: 'field-block' });
-
-    if (field.type === 'multi') {
-      block.append(
-        el('div', { class: 'field-top' }, [
-          el('span', { class: 'field-label', text: field.label }),
-          el('span', { class: 'hint', text: `${state.configs[addon.key][field.key].length} marcados` })
-        ])
-      );
-      if (field.hint) block.append(el('p', { class: 'field-hint', text: field.hint }));
-
-      const chips = el('div', { class: `chips${field.large ? ' is-large' : ''}` });
-      for (const option of field.options) {
-        const button = el('button', {
-          class: `chip${option.image ? ' has-image' : ''}`,
-          type: 'button',
-          'aria-pressed': 'false'
-        });
-        button.dataset.value = option.value;
-        if (option.image) {
-          button.append(
-            el('img', {
-              src: option.image,
-              alt: '',
-              loading: 'lazy'
-            })
-          );
-        }
-        button.append(el('span', { text: option.label }));
-        const sync = () => {
-          const selected = state.configs[addon.key][field.key];
-          const on = selected.includes(option.value);
-          button.classList.toggle('is-on', on);
-          button.setAttribute('aria-pressed', String(on));
-        };
-        button.addEventListener('click', () => {
-          const selected = [...state.configs[addon.key][field.key]];
-          const index = selected.indexOf(option.value);
-          if (index >= 0) {
-            if (field.min && selected.length <= field.min) {
-              showAlert(`${field.label}: mantenha pelo menos ${field.min} opção marcada.`, 'warn');
-              return;
-            }
-            selected.splice(index, 1);
-          } else {
-            selected.push(option.value);
-            const order = field.options.map((item) => item.value);
-            selected.sort((a, b) => order.indexOf(a) - order.indexOf(b));
-          }
-          state.configs[addon.key][field.key] = selected;
-          sync();
-          refreshDepends();
-          block.querySelector('.hint').textContent = `${selected.length} marcados`;
-          markPreset(null);
-        });
-        sync();
-        chips.append(button);
-      }
-      block.append(chips);
-
-      const tools = el('div', { class: 'chip-tools' });
-      const all = el('button', { class: 'chip-tool', type: 'button', text: 'Marcar todos' });
-      all.addEventListener('click', () => {
-        state.configs[addon.key][field.key] = field.options.map((item) => item.value);
-        renderPreferences();
-        markPreset(null);
-      });
-      tools.append(all);
-
-      if (!field.min) {
-        const none = el('button', { class: 'chip-tool', type: 'button', text: 'Limpar' });
-        none.addEventListener('click', () => {
-          state.configs[addon.key][field.key] = [];
-          renderPreferences();
-          markPreset(null);
-        });
-        tools.append(none);
-      }
-      block.append(tools);
-      if (field.showWhen) {
-        block.dataset.dependsKey = field.showWhen.key;
-        if (Array.isArray(field.showWhen.not)) {
-          block.dataset.dependsNot = field.showWhen.not.join(',');
-        }
-        if (Array.isArray(field.showWhen.equals)) {
-          block.dataset.dependsEquals = field.showWhen.equals.join(',');
-        }
-      }
-      return block;
-    }
-
-    if (field.type === 'select') {
-      const selectId = `field-${addon.key}-${field.key}`;
-      block.append(
-        el('label', { class: 'field-label', for: selectId, text: field.label })
-      );
-      if (field.hint) block.append(el('p', { class: 'field-hint', text: field.hint }));
-      const select = el('select', { class: 'select', id: selectId });
-      for (const option of field.options) {
-        select.append(el('option', { value: option.value, text: option.label }));
-      }
-      select.value = state.configs[addon.key][field.key];
-      if (field.locked) select.disabled = true;
-      select.addEventListener('change', () => {
-        state.configs[addon.key][field.key] = select.value;
-        refreshDepends();
-        markPreset(null);
-      });
-      block.append(select);
-      if (field.showWhen) {
-        block.dataset.dependsKey = field.showWhen.key;
-        if (Array.isArray(field.showWhen.not)) {
-          block.dataset.dependsNot = field.showWhen.not.join(',');
-        }
-        if (Array.isArray(field.showWhen.equals)) {
-          block.dataset.dependsEquals = field.showWhen.equals.join(',');
-        }
-      }
-      return block;
-    }
-
-    if (field.type === 'toggle') {
-      const row = el('div', { class: 'switch-row' }, [
-        el('div', { class: 'switch-copy' }, [
-          el('strong', { text: field.label }),
-          el('small', { text: field.hint || '' })
-        ])
-      ]);
-      const button = el('button', {
-        class: 'switch',
-        type: 'button',
-        role: 'switch',
-        'aria-checked': String(Boolean(state.configs[addon.key][field.key]))
-      });
-      const sync = () => {
-        const on = Boolean(state.configs[addon.key][field.key]);
-        button.classList.toggle('is-on', on);
-        button.setAttribute('aria-checked', String(on));
-      };
-      button.addEventListener('click', () => {
-        state.configs[addon.key][field.key] = !state.configs[addon.key][field.key];
-        sync();
-        markPreset(null);
-      });
-      sync();
-      row.append(button);
-      block.append(row);
-      if (field.showWhen) {
-        block.dataset.dependsKey = field.showWhen.key;
-        if (Array.isArray(field.showWhen.not)) {
-          block.dataset.dependsNot = field.showWhen.not.join(',');
-        }
-        if (Array.isArray(field.showWhen.equals)) {
-          block.dataset.dependsEquals = field.showWhen.equals.join(',');
-        }
-      }
-      return block;
-    }
-
-    block.append(el('label', { class: 'field-label', text: field.label }));
-    if (field.hint) block.append(el('p', { class: 'field-hint', text: field.hint }));
-    const input = el('input', {
-      class: 'text-input',
-      type: field.type === 'number' ? 'number' : field.secret ? 'password' : 'text',
-      placeholder: field.placeholder || '',
-      value: state.configs[addon.key][field.key],
-      min: field.type === 'number' ? String(field.min ?? 0) : null,
-      max: field.type === 'number' && field.max != null ? String(field.max) : null,
-      autocomplete: 'off'
-    });
-    input.addEventListener('input', () => {
-      const raw = input.value;
-      state.configs[addon.key][field.key] =
-        field.type === 'number' ? raw.replace(/[^0-9]/g, '') : raw;
-      markPreset(null);
-    });
-    block.append(input);
-    if (field.showWhen) {
-      block.dataset.dependsKey = field.showWhen.key;
-      if (Array.isArray(field.showWhen.not)) {
-        block.dataset.dependsNot = field.showWhen.not.join(',');
-      }
-      if (Array.isArray(field.showWhen.equals)) {
-        block.dataset.dependsEquals = field.showWhen.equals.join(',');
-      }
-    }
-    return block;
-  }
-
-  function syncTorrentioFilters() {
-    const conteudo = state.configs.conteudo;
-    const fontes = state.configs.fontes;
-    if (!conteudo || !fontes || !Array.isArray(conteudo.qualities)) return;
-
-    const baseExclude = [
-      'brremux',
-      'hdrall',
-      'dolbyvision',
-      'dolbyvisionwithhdr',
-      'threed',
-      'other',
-      'scr',
-      'unknown'
-    ];
-    const qualityMap = {
-      '4k': '4k',
-      '1080p': '1080p',
-      '720p': '720p',
-      'sd': '480p',
-      'cam': 'cam'
-    };
-    const selected = conteudo.qualities;
-    const extra = Object.entries(qualityMap)
-      .filter(([key]) => !selected.includes(key))
-      .map(([, value]) => value);
-
-    fontes.exclude = [...new Set([...baseExclude, ...extra])];
-    if (!fontes.limit) fontes.limit = '3';
-    if (!fontes.language) fontes.language = 'portuguese';
-  }
-
-  function renderPreferences() {
-    addonsRoot.replaceChildren();
-    syncTorrentioFilters();
-
-    for (const addon of state.addons) {
-      if (addon.hidden) continue;
-      const block = el('section', { class: `addon-block accent-${addon.key}` });
-      block.dataset.addon = addon.key;
-
-      block.append(
-        el('div', { class: 'addon-head' }, [
-          el('div', {}, [
-            el('div', { class: 'addon-title' }, [
-              el('span', { class: 'dot' }),
-              el('span', { text: addon.title })
-            ]),
-            el('p', { class: 'addon-tagline', text: addon.tagline })
-          ])
-        ])
-      );
-
-      const basicFields = addon.fields.filter((field) => (field.level || 'basic') === 'basic');
-      const advancedFields = addon.fields.filter((field) => field.level === 'advanced');
-
-      if (!addon.fields.length) {
-        block.append(
-          el('p', {
-            class: 'field-hint',
-            text: addon.key === 'fontes'
-              ? 'Já vem pronto. As fontes são escolhidas automaticamente para você.'
-              : 'Já vem pronto. Não precisa configurar nada.'
-          })
-        );
-      } else if (!basicFields.length && !state.showAdvanced) {
-        block.append(
-          el('p', {
-            class: 'field-hint',
-            text: 'Já vem pronto. As melhores opções são escolhidas para você.'
-          })
-        );
-      }
-
-      for (const field of basicFields) {
-        block.append(renderField(addon, field));
-      }
-
-      if (state.showAdvanced && advancedFields.length) {
-        const advanced = el('div', { class: 'advanced-fields' });
-        advanced.append(el('p', { class: 'advanced-title', text: 'Ajustes avançados' }));
-        for (const field of advancedFields) {
-          advanced.append(renderField(addon, field));
-        }
-        block.append(advanced);
-      }
-
-      if (state.review && addon.key === 'fontes') {
-        const reviewFields = addon.fields.filter(
-          (field) => field.level === 'hidden' || field.locked === true
-        );
-        if (reviewFields.length) {
-          const review = el('div', { class: 'review-fields' });
-          review.append(
-            el('p', { class: 'review-title', text: 'Opções disponíveis no Torrentio' })
-          );
-          review.append(
-            el('p', {
-              class: 'review-note',
-              text: 'Estas opções estão fixas hoje (somente visualização). Diga quais devem aparecer para o cliente final.'
-            })
-          );
-          for (const field of reviewFields) {
-            const node = renderField(addon, field);
-            node.classList.add('review-field');
-            review.append(node);
-          }
-          block.append(review);
-        }
-      }
-
-      if (addon.key === 'fontes' && !state.review) {
-        block.append(
-          el('p', { class: 'field-hint', text: 'As outras opções já vêm prontas.' })
-        );
-      }
-
-      addonsRoot.append(block);
-    }
-
-    const fontesAddon = state.addons.find((addon) => addon.key === 'fontes');
-    const languageField = fontesAddon?.fields.find((field) => field.key === 'language');
-    if (fontesAddon && languageField) {
-      const languageBlock = el('section', {
-        class: 'addon-block accent-fontes language-block'
-      });
-      languageBlock.append(
-        el('div', { class: 'addon-head' }, [
-          el('div', {}, [
-            el('div', { class: 'addon-title' }, [
-              el('span', { class: 'dot' }),
-              el('span', { text: 'Idioma do áudio' })
-            ]),
-            el('p', {
-              class: 'addon-tagline',
-              text: 'Escolha o idioma principal das fontes. O português já vem selecionado — troque se preferir outro.'
-            })
-          ])
-        ])
-      );
-      languageBlock.append(renderField(fontesAddon, languageField));
-      addonsRoot.append(languageBlock);
-    }
-
-    const adultAddon = state.addons.find((addon) => addon.key === 'adulto');
-    if (adultAddon) {
-      if (!state.configs.adulto) state.configs.adulto = { enabled: false };
-      const adultBlock = el('section', { class: 'addon-block accent-adulto adult-block' });
-      adultBlock.dataset.addon = 'adulto';
-      adultBlock.append(
-        el('div', { class: 'addon-head' }, [
-          el('div', {}, [
-            el('div', { class: 'addon-title' }, [
-              el('span', { class: 'dot' }),
-              el('span', { text: '+18' })
-            ]),
-            el('p', {
-              class: 'addon-tagline',
-              text: 'Quer conteúdo adulto? É um addon separado, instalado só se você escolher.'
-            })
-          ])
-        ])
-      );
-      const adultChips = el('div', { class: 'chips' });
-      for (const option of [
-        { value: true, label: 'Sim, quero +18' },
-        { value: false, label: 'Não, obrigado' }
-      ]) {
-        const button = el('button', { class: 'chip', type: 'button' });
-        button.dataset.value = String(option.value);
-        button.append(el('span', { text: option.label }));
-        const on = (state.configs.adulto.enabled === true) === option.value;
-        button.classList.toggle('is-on', on);
-        button.setAttribute('aria-pressed', String(on));
-        button.addEventListener('click', () => {
-          state.configs.adulto.enabled = option.value;
-          for (const node of adultChips.querySelectorAll('.chip')) {
-            node.classList.remove('is-on');
-            node.setAttribute('aria-pressed', 'false');
-          }
-          button.classList.add('is-on');
-          button.setAttribute('aria-pressed', 'true');
-        });
-        adultChips.append(button);
-      }
-      adultBlock.append(adultChips);
-      adultBlock.append(
-        el('p', {
-          class: 'field-hint',
-          text: 'Conteúdo adulto, apenas para maiores de 18 anos.'
-        })
-      );
-      addonsRoot.append(adultBlock);
-    }
-
-    const hasAdvanced = state.addons.some((addon) =>
-      !addon.hidden && addon.fields.some((field) => field.level === 'advanced')
-    );
-    advancedZone.classList.toggle('hidden', !hasAdvanced);
-    advancedToggle.textContent = state.showAdvanced
-      ? 'Ocultar ajustes avançados'
-      : 'Mostrar ajustes avançados';
-    advancedToggle.setAttribute('aria-expanded', String(state.showAdvanced));
-    advancedNote.textContent = state.showAdvanced
-      ? 'Ajustes finos de reprodução. Feche quando terminar.'
-      : 'O padrão recomendado já funciona bem. Mexa aqui só se souber o que está fazendo.';
-
-    refreshDepends();
-  }
+  /* ---- preferencias (tela unica) ---- */
 
   function markPreset(name) {
     state.preset = name;
@@ -1083,37 +652,175 @@ function initWizard() {
     }
   }
 
-  function applyPreset(name) {
-    const keepLanguage = state.configs.fontes?.language;
-    if (name === 'recomendado') {
-      resetConfigs();
-    } else if (name === 'qualidade') {
-      resetConfigs();
-      if (state.configs.conteudo) {
-        state.configs.conteudo.qualities = ['4k', '1080p'];
-        state.configs.conteudo.audio = ['dublado', 'legendado'];
+  /** Esta tudo no padrao? Entao o selo "Recomendado" fica aceso. */
+  function prefsAreDefault() {
+    const defaults = state.preferences?.defaults || {};
+    return (state.fields || []).every(
+      (field) => JSON.stringify(state.prefs[field.key]) === JSON.stringify(defaults[field.key])
+    );
+  }
+
+  function applyPreset(id) {
+    const preset = state.preferences?.presets.find((item) => item.id === id);
+    resetPreferences();
+    if (preset?.values) {
+      for (const [key, value] of Object.entries(preset.values)) {
+        state.prefs[key] = Array.isArray(value) ? [...value] : value;
       }
-    } else if (name === 'leve') {
-      resetConfigs();
-      if (state.configs.conteudo) {
-        state.configs.conteudo.qualities = ['1080p', '720p', 'sd'];
-      }
-    }
-    if (keepLanguage && state.configs.fontes) {
-      state.configs.fontes.language = keepLanguage;
     }
     renderPreferences();
-    markPreset(name);
+    markPreset(id);
+  }
+
+  function preferenceField(key) {
+    return state.fields.find((field) => field.key === key) || null;
+  }
+
+  function preferenceValue(key) {
+    return state.prefs[key];
+  }
+
+  function setPreference(key, value) {
+    state.prefs[key] = value;
+  }
+
+  function preferenceChips(field) {
+    const selected = preferenceValue(field.key) || [];
+    const chips = el('div', { class: `chips${field.large ? ' is-large' : ''}` });
+
+    for (const option of field.options) {
+      const on = selected.includes(option.value);
+      const button = el('button', {
+        class: `chip${option.image ? ' has-image' : ''}${on ? ' is-on' : ''}`,
+        type: 'button',
+        'aria-pressed': String(on)
+      });
+      button.dataset.value = option.value;
+      if (option.image) {
+        button.append(el('img', { src: option.image, alt: '', loading: 'lazy' }));
+      }
+      button.append(el('span', { text: option.label }));
+      button.addEventListener('click', () => {
+        const current = [...(preferenceValue(field.key) || [])];
+        const index = current.indexOf(option.value);
+        if (index >= 0) {
+          if (field.min && current.length <= field.min) {
+            showAlert(
+              `${field.label}: mantenha pelo menos ${field.min} marcado.`,
+              'warn'
+            );
+            return;
+          }
+          current.splice(index, 1);
+        } else {
+          current.push(option.value);
+          const order = field.options.map((item) => item.value);
+          current.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+        }
+        setPreference(field.key, current);
+        markPreset(null);
+        renderPreferences();
+      });
+      chips.append(button);
+    }
+
+    return chips;
+  }
+
+  function renderPreferenceField(field) {
+    const block = el('div', { class: 'pref-field' });
+
+    if (field.type === 'multi') {
+      const count = (preferenceValue(field.key) || []).length;
+      block.append(
+        el('div', { class: 'pref-field-top' }, [
+          el('span', { class: 'field-label', text: field.label }),
+          el('span', { class: 'hint', text: `${count} marcado${count === 1 ? '' : 's'}` })
+        ])
+      );
+      if (field.hint) block.append(el('p', { class: 'field-hint', text: field.hint }));
+      block.append(preferenceChips(field));
+
+      const tools = el('div', { class: 'chip-tools' });
+      const all = el('button', { class: 'chip-tool', type: 'button', text: 'Marcar todos' });
+      all.addEventListener('click', () => {
+        setPreference(field.key, field.options.map((option) => option.value));
+        markPreset(null);
+        renderPreferences();
+      });
+      tools.append(all);
+      if (!field.min) {
+        const none = el('button', { class: 'chip-tool', type: 'button', text: 'Limpar' });
+        none.addEventListener('click', () => {
+          setPreference(field.key, []);
+          markPreset(null);
+          renderPreferences();
+        });
+        tools.append(none);
+      }
+      block.append(tools);
+      return block;
+    }
+
+    if (field.type === 'select') {
+      block.append(el('label', { class: 'field-label', text: field.label }));
+      if (field.hint) block.append(el('p', { class: 'field-hint', text: field.hint }));
+      const select = el('select', { class: 'select' });
+      for (const option of field.options) {
+        select.append(el('option', { value: option.value, text: option.label }));
+      }
+      select.value = preferenceValue(field.key);
+      select.addEventListener('change', () => {
+        setPreference(field.key, select.value);
+        markPreset(null);
+      });
+      block.append(select);
+      return block;
+    }
+
+    const row = el('div', { class: 'switch-row' }, [
+      el('div', { class: 'switch-copy' }, [
+        el('strong', { text: field.label }),
+        el('small', { text: field.hint || '' })
+      ])
+    ]);
+    const button = el('button', {
+      class: `switch${preferenceValue(field.key) ? ' is-on' : ''}`,
+      type: 'button',
+      role: 'switch',
+      'aria-label': field.label,
+      'aria-checked': String(Boolean(preferenceValue(field.key)))
+    });
+    button.addEventListener('click', () => {
+      setPreference(field.key, !preferenceValue(field.key));
+      markPreset(null);
+      renderPreferences();
+    });
+    row.append(button);
+    block.append(row);
+    return block;
+  }
+
+  function renderPreferences() {
+    if (!addonsRoot) return;
+    addonsRoot.replaceChildren();
+    const schema = state.preferences;
+    if (!schema) return;
+
+    for (const group of schema.groups) {
+      const section = el('section', { class: `pref-group pref-group-${group.key}` });
+      section.append(el('h3', { class: 'pref-group-title', text: group.title }));
+      for (const key of group.fields) {
+        const field = preferenceField(key);
+        if (field) section.append(renderPreferenceField(field));
+      }
+      addonsRoot.append(section);
+    }
   }
 
   for (const button of presetButtons) {
     button.addEventListener('click', () => applyPreset(button.dataset.preset));
   }
-
-  advancedToggle.addEventListener('click', () => {
-    state.showAdvanced = !state.showAdvanced;
-    renderPreferences();
-  });
 
   prefsBack.addEventListener('click', () => goTo(1));
 
@@ -1122,14 +829,13 @@ function initWizard() {
     prefsSubmit.disabled = true;
     prefsSubmit.textContent = 'Validando...';
     try {
-      syncTorrentioFilters();
       sessionStorage.setItem(
-        'stremioConfigs',
-        JSON.stringify({ planId: state.plan.id, configs: state.configs })
+        'stremioPrefs',
+        JSON.stringify({ planId: state.plan.id, prefs: state.prefs })
       );
       const data = await api('/api/preview', {
         method: 'POST',
-        body: { planId: state.plan.id, configs: state.configs }
+        body: { planId: state.plan.id, prefs: state.prefs }
       });
       state.preview = data.addons;
       renderPreview();
@@ -1214,7 +920,7 @@ function initWizard() {
         body: {
           planId: state.plan.id,
           orderId: state.orderId,
-          configs: state.configs
+          prefs: state.prefs
         }
       });
       renderInstallResult(data);
@@ -1281,7 +987,7 @@ function initWizard() {
       successCredentials.classList.add('hidden');
       trialActions.classList.add('hidden');
       sessionStorage.removeItem('stremioOrder');
-      sessionStorage.removeItem('stremioConfigs');
+      sessionStorage.removeItem('stremioPrefs');
       successTitle.textContent = 'Tudo instalado.';
       if (data.account?.email) {
         successCopy.textContent =
@@ -1340,15 +1046,17 @@ function initWizard() {
       state.paymentMode = addonData.paymentMode || 'off';
       state.review = addonData.review === true;
       state.addons = addonData.addons || [];
+      state.preferences = addonData.preferences || null;
+      state.fields = state.preferences?.fields || [];
       reviewBanner.classList.toggle('hidden', !state.review);
-      resetConfigs();
+      resetPreferences();
 
-      const savedConfigs = sessionStorage.getItem('stremioConfigs');
-      if (savedConfigs) {
+      const savedDraft = sessionStorage.getItem('stremioPrefs');
+      if (savedDraft) {
         try {
-          const parsed = JSON.parse(savedConfigs);
-          if (parsed.planId === state.plan.id && parsed.configs) {
-            applyConfigs(parsed.configs);
+          const parsed = JSON.parse(savedDraft);
+          if (parsed.planId === state.plan.id && parsed.prefs) {
+            applyPreferences(parsed.prefs);
           }
         } catch {
           /* preferências antigas inválidas: ignora */
@@ -1371,7 +1079,7 @@ function initWizard() {
 
       renderPlan();
       renderPreferences();
-      markPreset('recomendado');
+      markPreset(prefsAreDefault() ? 'recomendado' : null);
 
       if (state.orderId && state.paymentMode !== 'off') {
         await checkOrder();
@@ -1379,10 +1087,13 @@ function initWizard() {
 
       const session = await api('/api/session');
       setTrial(session.trial || null);
-      if (session.connected && session.configs) {
+      if (session.connected && session.preferences) {
         // Sem rascunho nesta aba, o configurador abre como a pessoa deixou.
-        const hasDraft = Boolean(sessionStorage.getItem('stremioConfigs'));
-        if (!hasDraft && applyConfigs(session.configs)) renderPreferences();
+        const hasDraft = Boolean(sessionStorage.getItem('stremioPrefs'));
+        if (!hasDraft && applyPreferences(session.preferences)) {
+          renderPreferences();
+          markPreset(prefsAreDefault() ? 'recomendado' : null);
+        }
       }
       if (state.orderStatus === 'used') {
         setSession(session.connected ? session.user : null);
