@@ -204,9 +204,10 @@ export async function removeDisabledAddons(authKey, email, prefs) {
     if (!managed || !disabled.has(managed.key)) return true;
     removed.push({
       key: managed.key,
+      // O nome do catalogo ("TV ao vivo", "+18") diz mais ao cliente do que o nome do manifest.
       title:
-        addon?.manifest?.name ||
         addonCatalog[managed.key]?.title ||
+        addon?.manifest?.name ||
         managed.key
     });
     return false;
