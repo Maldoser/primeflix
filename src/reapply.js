@@ -86,6 +86,11 @@ export function planCollection(collection, email = '') {
     const url = addon?.transportUrl || addon?.url || '';
     const managed = managedFor(url, defs);
     if (managed) {
+      // O frost carrega a preferencia de idioma na propria URL: nao reescreve.
+      if (managed.key === 'frost') {
+        next.push(addon);
+        continue;
+      }
       if (url !== managed.url) swaps.push({ key: managed.key, from: url, to: managed.url });
       if (seen.has(managed.url)) continue;
       seen.add(managed.url);

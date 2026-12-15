@@ -918,13 +918,16 @@ async function handleFrostAddon(req, res, pathname) {
     return sendAddonJson(res, 405, { error: 'Método não permitido.' });
   }
 
-  const rest = pathname.slice('/addon/frost/'.length);
-  const slash = rest.indexOf('/');
-  if (slash === -1) return sendAddonJson(res, 404, { error: 'Não encontrado.' });
+  const partes = pathname.slice('/addon/frost/'.length).split('/');
+  if (partes.length < 3) return sendAddonJson(res, 404, { error: 'Não encontrado.' });
 
-  const token = decodeURIComponent(rest.slice(0, slash));
-  const action = rest.slice(slash + 1);
+  const token = decodeURIComponent(partes[0] || '');
+  const lang = partes[1];
+  const action = partes.slice(2).join('/');
   if (!frostEmailFromToken(token)) {
+    return sendAddonJson(res, 404, { error: 'Não encontrado.' });
+  }
+  if (lang !== 'pt' && lang !== 'pt_en') {
     return sendAddonJson(res, 404, { error: 'Não encontrado.' });
   }
 
@@ -932,7 +935,7 @@ async function handleFrostAddon(req, res, pathname) {
     return sendAddonJson(res, 200, await frostManifest());
   }
 
-  const data = await frostRelay(action);
+  const data = await frostRelay(action, lang);
   if (!data) return sendAddonJson(res, 404, { error: 'Não encontrado.' });
   return sendAddonJson(res, 200, data);
 }

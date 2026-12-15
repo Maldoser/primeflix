@@ -186,14 +186,32 @@ function rebrand(data) {
   };
 }
 
-export async function frostRelay(action) {
+/**
+ * Filtro de idioma escolhido no site.
+ * pt: só fonte com áudio português (sem inglês junto)
+ * pt_en: português ou inglês
+ */
+function filterLanguage(data, lang) {
+  if (!data || !Array.isArray(data.streams)) return data;
+  const streams = data.streams.filter((stream) => {
+    const text = `${stream?.title || ''} ${stream?.description || ''}`;
+    const pt = /portugu[eê]s/i.test(text);
+    const en = /ingl[eê]s/i.test(text);
+    if (!pt && !en) return lang !== 'pt';
+    return lang === 'pt' ? pt && !en : pt || en;
+  });
+  return { ...data, streams };
+}
+
+export async function frostRelay(action, lang = 'pt') {
   if (!SAFE_ACTION.test(action)) return null;
   const base = masterBase();
   if (!base) return null;
 
   try {
     const data = await fetchJson(`${base}/${action}`);
-    return action.startsWith('stream/') ? rebrand(data) : data;
+    if (!action.startsWith('stream/')) return data;
+    return filterLanguage(rebrand(data), lang);
   } catch (error) {
     console.error('[frost] relay', action, error?.message || error);
     return { streams: [] };

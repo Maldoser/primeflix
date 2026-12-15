@@ -182,6 +182,11 @@ function pickAllowed(values, allowed) {
   return values.filter((value) => set.has(value));
 }
 
+const frostLanguages = [
+  { value: 'pt', label: 'Só português' },
+  { value: 'pt_en', label: 'Português e inglês' }
+];
+
 export const addonCatalog = {
   conteudo: {
     key: 'conteudo',
@@ -297,10 +302,21 @@ export const addonCatalog = {
     title: 'Canais e extras',
     tagline: 'Canais ao vivo e fontes alternativas para filmes e séries.',
     accent: '#4f8bff',
-    fields: [],
-    build(_input, context = {}) {
+    fields: [
+      {
+        key: 'idioma',
+        label: 'Idioma das fontes',
+        hint: 'Só português esconde as fontes de áudio em inglês.',
+        type: 'select',
+        options: frostLanguages,
+        default: 'pt',
+        level: 'basic'
+      }
+    ],
+    build(input, context = {}) {
       const email = context.email || 'preview@primeflix.local';
-      return `${config.publicUrl}/addon/frost/${frostToken(email)}/manifest.json`;
+      const idioma = input.idioma === 'pt_en' ? 'pt_en' : 'pt';
+      return `${config.publicUrl}/addon/frost/${frostToken(email)}/${idioma}/manifest.json`;
     }
   },
 
