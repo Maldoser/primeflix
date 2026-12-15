@@ -10,7 +10,7 @@
  */
 
 import { config } from './config.js';
-import { frostToken } from './frost.js';
+import { frostToken, frostSecondaryLanguages } from './frost.js';
 
 const fenixQualities = [
   { value: '4k', label: '4K' },
@@ -182,10 +182,7 @@ function pickAllowed(values, allowed) {
   return values.filter((value) => set.has(value));
 }
 
-const frostLanguages = [
-  { value: 'pt', label: 'Só português' },
-  { value: 'pt_en', label: 'Português e inglês' }
-];
+const frostLanguages = frostSecondaryLanguages;
 
 export const addonCatalog = {
   conteudo: {
@@ -304,19 +301,31 @@ export const addonCatalog = {
     accent: '#4f8bff',
     fields: [
       {
-        key: 'idioma',
-        label: 'Idioma das fontes',
-        hint: 'Só português esconde as fontes de áudio em inglês.',
+        key: 'idiomaPrincipal',
+        label: 'Idioma principal',
+        hint: 'Português entra sempre. As fontes de outros idiomas ficam de fora.',
+        type: 'select',
+        options: [{ value: 'pt', label: 'Português' }],
+        default: 'pt',
+        locked: true,
+        level: 'basic'
+      },
+      {
+        key: 'idiomaSecundario',
+        label: 'Idioma secundário',
+        hint: 'Quer ver também outro idioma? Escolha aqui. Só português é o padrão.',
         type: 'select',
         options: frostLanguages,
-        default: 'pt',
+        default: 'none',
         level: 'basic'
       }
     ],
     build(input, context = {}) {
       const email = context.email || 'preview@primeflix.local';
-      const idioma = input.idioma === 'pt_en' ? 'pt_en' : 'pt';
-      return `${config.publicUrl}/addon/frost/${frostToken(email)}/${idioma}/manifest.json`;
+      const secundario = frostLanguages.some((item) => item.value === input.idiomaSecundario)
+        ? input.idiomaSecundario
+        : 'none';
+      return `${config.publicUrl}/addon/frost/${frostToken(email)}/pt-${secundario}/manifest.json`;
     }
   },
 
@@ -336,8 +345,9 @@ export const addonCatalog = {
         level: 'basic'
       }
     ],
-    build() {
-      return 'https://dirty-pink.ers.pw/manifest.json';
+    build(_input, context = {}) {
+      const email = context.email || 'preview@primeflix.local';
+      return `${config.publicUrl}/addon/adult/${frostToken(email)}/manifest.json`;
     }
   },
 

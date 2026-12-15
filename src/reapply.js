@@ -1,9 +1,11 @@
 import { decrypt } from './crypto.js';
 import { config } from './config.js';
-import { getAddonCollection, setAddonCollection } from './stremio.js';
-import { buildAddon, defaultConfigFor } from './catalog.js';
+import { getAddonCollection, setAddonCollection, fetchManifest } from './stremio.js';
+import { addonCatalog, buildAddon, defaultConfigFor } from './catalog.js';
+import { findPlan, findLegacyPlan } from './plans.js';
 import { removalReason, removalLabel } from './cleanup.js';
 import { ensureRenewalAddon, renewalNeedsUpdate } from './renewal.js';
+import { frostLangFromUrl } from './frost.js';
 import * as store from './db.js';
 
 /** Addons que o site instala e que podem ser trocados em lote. */
@@ -24,6 +26,9 @@ function managedDefs(email = '') {
   return defs;
 }
 
+/** Addons antigos que passaram a ser servidos pelo nosso dominio. */
+const LEGACY_HOSTS = new Map([['dirty-pink.ers.pw', 'adulto']]);
+
 /**
  * Acha o addon gerenciado correspondente.
  * No nosso dominio o host e o mesmo da renovacao, entao o caminho decide.
@@ -35,6 +40,9 @@ function managedFor(url, defs) {
     if (url.startsWith(`${config.publicUrl}/addon/frost/`)) {
       return defs.find((item) => item.key === 'frost') || null;
     }
+    if (url.startsWith(`${config.publicUrl}/addon/adult/`)) {
+      return defs.find((item) => item.key === 'adulto') || null;
+    }
     return null;
   }
 
@@ -44,6 +52,10 @@ function managedFor(url, defs) {
   } catch {
     return null;
   }
+
+  const legacy = LEGACY_HOSTS.get(host);
+  if (legacy) return defs.find((item) => item.key === legacy) || null;
+
   return (
     defs.find((item) => {
       try {
@@ -55,6 +67,16 @@ function managedFor(url, defs) {
   );
 }
 
+/** Endereco atual do addon para esse cliente, preservando a escolha dele. */
+function targetUrlFor(key, url, email) {
+  if (key === 'frost') {
+    const code = frostLangFromUrl(url) || 'pt-none';
+    const secundario = code.split('-')[1] || 'none';
+    return buildAddon('frost', { idiomaSecundario: secundario }, { email }).manifestUrl;
+  }
+  return buildAddon(key, defaultConfigFor(key), { email }).manifestUrl;
+}
+
 function authKeyOf(subscription) {
   if (!subscription?.auth_key_encrypted) return null;
   try {
@@ -64,17 +86,27 @@ function authKeyOf(subscription) {
   }
 }
 
+/** Addons que o plano entrega. O +18 fica de fora: e opcional. */
+function planKeysFor(planId) {
+  const plan = findPlan(planId) || findLegacyPlan(planId);
+  if (!plan) return [];
+  return plan.addons.filter((key) => addonCatalog[key] && key !== 'adulto');
+}
+
 /**
  * Monta a nova colecao: troca somente os addons do site pelo endereco atual,
  * mantendo intactos os addons que o cliente instalou por conta propria.
- * Addon que o cliente removeu nao volta.
+ * Addon do plano que faltou na instalacao entra agora, sem o cliente ver.
  */
-export function planCollection(collection, email = '') {
+export async function planCollection(collection, email = '', planId = '') {
   const defs = managedDefs(email);
   const seen = new Set();
+  const seenKeys = new Set();
   const next = [];
   const swaps = [];
   const removed = [];
+  const added = [];
+  const pending = [];
 
   for (const addon of collection) {
     const reason = removalReason(addon);
@@ -86,15 +118,12 @@ export function planCollection(collection, email = '') {
     const url = addon?.transportUrl || addon?.url || '';
     const managed = managedFor(url, defs);
     if (managed) {
-      // O frost carrega a preferencia de idioma na propria URL: nao reescreve.
-      if (managed.key === 'frost') {
-        next.push(addon);
-        continue;
-      }
-      if (url !== managed.url) swaps.push({ key: managed.key, from: url, to: managed.url });
-      if (seen.has(managed.url)) continue;
-      seen.add(managed.url);
-      next.push({ ...addon, transportUrl: managed.url, url: managed.url });
+      seenKeys.add(managed.key);
+      const target = targetUrlFor(managed.key, url, email);
+      if (url !== target) swaps.push({ key: managed.key, from: url, to: target });
+      if (seen.has(target)) continue;
+      seen.add(target);
+      next.push({ ...addon, transportUrl: target, url: target });
       continue;
     }
 
@@ -103,11 +132,34 @@ export function planCollection(collection, email = '') {
     next.push(addon);
   }
 
+  for (const key of planKeysFor(planId)) {
+    if (seenKeys.has(key)) continue;
+    const def = buildAddon(key, defaultConfigFor(key), { email });
+    if (seen.has(def.manifestUrl)) continue;
+    try {
+      const manifest = await fetchManifest(def.manifestUrl);
+      next.push({
+        transportUrl: def.manifestUrl,
+        transportName: 'http',
+        manifest,
+        flags: { official: false, protected: false }
+      });
+      seen.add(def.manifestUrl);
+      seenKeys.add(key);
+      added.push({ key, title: def.title });
+    } catch {
+      // Fora do ar agora: tenta de novo na proxima atualizacao.
+      pending.push({ key, title: def.title });
+    }
+  }
+
   return {
     addons: next,
-    changed: swaps.length + removed.length,
+    changed: swaps.length + removed.length + added.length,
     swaps,
-    removed
+    removed,
+    added,
+    pending
   };
 }
 
@@ -148,7 +200,11 @@ export async function reapplyAddonCollection({ dryRun = false, onProgress = null
 
     try {
       const collection = await getAddonCollection(authKey);
-      const plan = planCollection(collection.addons, subscription.email);
+      const plan = await planCollection(
+        collection.addons,
+        subscription.email,
+        subscription.plan_id
+      );
       const renewalPending = renewalNeedsUpdate(collection.addons, subscription.email);
 
       if (!plan.changed && !renewalPending) {
@@ -171,6 +227,8 @@ export async function reapplyAddonCollection({ dryRun = false, onProgress = null
         addons: plan.addons.length,
         swaps: plan.swaps,
         removed: plan.removed,
+        added: plan.added,
+        pending: plan.pending,
         renewal: renewalPending
       });
       if (onProgress) onProgress(report);

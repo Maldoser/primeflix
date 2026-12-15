@@ -186,24 +186,119 @@ function rebrand(data) {
   };
 }
 
+/* ---------- idioma ---------- */
+
 /**
- * Filtro de idioma escolhido no site.
- * pt: só fonte com áudio português (sem inglês junto)
- * pt_en: português ou inglês
+ * O FrostStream marca o idioma de cada fonte no titulo
+ * ("🌎 Português · Inglês"). Lemos essa linha em vez de adivinhar.
  */
-function filterLanguage(data, lang) {
+const LANGUAGE_ALIASES = [
+  ['pt', ['portugues', 'portuguese']],
+  ['en', ['ingles', 'english']],
+  ['es', ['espanhol', 'espanol', 'spanish', 'latino']],
+  ['fr', ['frances', 'french']],
+  ['de', ['alemao', 'german']],
+  ['it', ['italiano', 'italian']],
+  ['ja', ['japones', 'japanese']],
+  ['ko', ['coreano', 'korean']],
+  ['zh', ['chines', 'chinese', 'mandarim', 'mandarin']],
+  ['ru', ['russo', 'russian']],
+  ['ar', ['arabe', 'arabic']],
+  ['hi', ['hindi']],
+  ['tr', ['turco', 'turkish']],
+  ['pl', ['polones', 'polish']],
+  ['th', ['tailandes', 'thai']],
+  ['id', ['indonesio', 'indonesian']]
+];
+
+const LANGUAGE_MATCHERS = LANGUAGE_ALIASES.map(([code, words]) => ({
+  code,
+  test: new RegExp(`\\b(${words.join('|')})\\b`)
+}));
+
+/** Opcoes do campo "Idioma secundario" no site. */
+export const frostSecondaryLanguages = [
+  { value: 'none', label: 'Nenhum (só português)' },
+  { value: 'en', label: 'Inglês' },
+  { value: 'es', label: 'Espanhol' },
+  { value: 'fr', label: 'Francês' },
+  { value: 'de', label: 'Alemão' },
+  { value: 'it', label: 'Italiano' },
+  { value: 'ja', label: 'Japonês' },
+  { value: 'ko', label: 'Coreano' },
+  { value: 'zh', label: 'Chinês' },
+  { value: 'ru', label: 'Russo' },
+  { value: 'ar', label: 'Árabe' },
+  { value: 'hi', label: 'Hindi' },
+  { value: 'tr', label: 'Turco' },
+  { value: 'pl', label: 'Polonês' },
+  { value: 'th', label: 'Tailandês' },
+  { value: 'id', label: 'Indonésio' }
+];
+
+function normalizeText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+function languagesIn(text) {
+  const clean = normalizeText(text);
+  const found = new Set();
+  for (const matcher of LANGUAGE_MATCHERS) {
+    if (matcher.test.test(clean)) found.add(matcher.code);
+  }
+  return found;
+}
+
+/**
+ * Codigo de idioma que fica na URL do addon: pt-none, pt-en, pt-es...
+ * "pt" e "pt_en" continuam valendo para nao quebrar link ja instalado.
+ */
+export function normalizeFrostLang(code) {
+  const clean = String(code || '').trim().toLowerCase().replace(/_/g, '-');
+  if (!/^pt(-(none|[a-z]{2,3}))?$/.test(clean)) return null;
+  return clean === 'pt' ? 'pt-none' : clean;
+}
+
+function desiredLanguages(code) {
+  const extra = (normalizeFrostLang(code) || 'pt-none').split('-')[1];
+  return extra && extra !== 'none' ? ['pt', extra] : ['pt'];
+}
+
+/** Le o idioma de uma URL ja instalada: .../addon/frost/<token>/pt-en/manifest.json */
+export function frostLangFromUrl(url) {
+  try {
+    const parts = new URL(url).pathname.split('/').filter(Boolean);
+    if (parts[0] !== 'addon' || parts[1] !== 'frost') return null;
+    return normalizeFrostLang(parts[3]);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Mantem a fonte se todos os idiomas dela estao na escolha do cliente.
+ * Fonte sem marcacao de idioma passa sempre (nao da para julgar).
+ */
+function filterLanguage(data, code) {
   if (!data || !Array.isArray(data.streams)) return data;
+  const wanted = new Set(desiredLanguages(code));
   const streams = data.streams.filter((stream) => {
-    const text = `${stream?.title || ''} ${stream?.description || ''}`;
-    const pt = /portugu[eê]s/i.test(text);
-    const en = /ingl[eê]s/i.test(text);
-    if (!pt && !en) return lang !== 'pt';
-    return lang === 'pt' ? pt && !en : pt || en;
+    const langs = languagesIn(
+      `${stream?.title || ''} ${stream?.description || ''} ${stream?.name || ''}`
+    );
+    if (!langs.size) return true;
+    for (const lang of langs) {
+      if (!wanted.has(lang)) return false;
+    }
+    return true;
   });
   return { ...data, streams };
 }
 
-export async function frostRelay(action, lang = 'pt') {
+export async function frostRelay(action, code = 'pt-none') {
   if (!SAFE_ACTION.test(action)) return null;
   const base = masterBase();
   if (!base) return null;
@@ -211,7 +306,7 @@ export async function frostRelay(action, lang = 'pt') {
   try {
     const data = await fetchJson(`${base}/${action}`);
     if (!action.startsWith('stream/')) return data;
-    return filterLanguage(rebrand(data), lang);
+    return filterLanguage(rebrand(data), code);
   } catch (error) {
     console.error('[frost] relay', action, error?.message || error);
     return { streams: [] };

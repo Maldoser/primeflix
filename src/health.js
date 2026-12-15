@@ -5,7 +5,7 @@ import { maybeAutoReapply } from './reapply.js';
 import * as store from './db.js';
 
 /** Addons que o site instala e que precisam de vigilancia. */
-const MONITORED_KEYS = ['conteudo', 'catalogos', 'fontes', 'adulto'];
+const MONITORED_KEYS = ['conteudo', 'catalogos', 'fontes', 'frost', 'adulto'];
 
 /** Falhas seguidas antes de considerar o addon realmente fora do ar. */
 const FAILURES_TO_ALERT = 2;

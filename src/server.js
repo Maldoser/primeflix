@@ -76,8 +76,10 @@ import {
   frostManifest,
   frostRelay,
   frostStatus,
+  normalizeFrostLang,
   saveFrostMasterUrl
 } from './frost.js';
+import { adultManifest, adultRelay } from './adult.js';
 import * as store from './db.js';
 
 const PUBLIC_DIR = path.join(config.root, 'public');
@@ -655,18 +657,11 @@ async function handleInstall(req, res, body) {
   }
 
   const defs = buildDefs(plan, body.configs, session.email);
+  // Addon fora do ar agora nao trava a instalacao: entra na proxima atualizacao.
   const probed = await probeAddons(defs);
 
-  if (probed.every((item) => !item.ok)) {
-    return sendJson(res, 502, {
-      error: 'Nenhuma configuração respondeu agora. Tente de novo em alguns minutos.'
-    });
-  }
-
   const result = await installAddons(session.authKey, probed);
-  const installedAddons = probed
-    .filter((item) => item.ok)
-    .map((item) => item.manifestUrl);
+  const installedAddons = probed.map((item) => item.manifestUrl);
 
   if (orderPaid) {
     await recordOrderSubscription(store.getOrder(orderId), session.email);
@@ -922,12 +917,12 @@ async function handleFrostAddon(req, res, pathname) {
   if (partes.length < 3) return sendAddonJson(res, 404, { error: 'Não encontrado.' });
 
   const token = decodeURIComponent(partes[0] || '');
-  const lang = partes[1];
+  const lang = normalizeFrostLang(partes[1]);
   const action = partes.slice(2).join('/');
   if (!frostEmailFromToken(token)) {
     return sendAddonJson(res, 404, { error: 'Não encontrado.' });
   }
-  if (lang !== 'pt' && lang !== 'pt_en') {
+  if (!lang) {
     return sendAddonJson(res, 404, { error: 'Não encontrado.' });
   }
 
@@ -936,6 +931,40 @@ async function handleFrostAddon(req, res, pathname) {
   }
 
   const data = await frostRelay(action, lang);
+  if (!data) return sendAddonJson(res, 404, { error: 'Não encontrado.' });
+  return sendAddonJson(res, 200, data);
+}
+
+/** Addon +18 tambem atras do nosso dominio, pelo mesmo motivo do Frost. */
+async function handleAdultAddon(req, res, pathname) {
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      ...SECURITY_HEADERS,
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'GET, OPTIONS',
+      'access-control-allow-headers': 'content-type'
+    });
+    return res.end();
+  }
+  if (req.method !== 'GET') {
+    return sendAddonJson(res, 405, { error: 'Método não permitido.' });
+  }
+
+  const rest = pathname.slice('/addon/adult/'.length);
+  const slash = rest.indexOf('/');
+  if (slash === -1) return sendAddonJson(res, 404, { error: 'Não encontrado.' });
+
+  const token = decodeURIComponent(rest.slice(0, slash));
+  const action = rest.slice(slash + 1);
+  if (!frostEmailFromToken(token)) {
+    return sendAddonJson(res, 404, { error: 'Não encontrado.' });
+  }
+
+  if (action === 'manifest.json') {
+    return sendAddonJson(res, 200, await adultManifest());
+  }
+
+  const data = await adultRelay(action);
   if (!data) return sendAddonJson(res, 404, { error: 'Não encontrado.' });
   return sendAddonJson(res, 200, data);
 }
@@ -1224,6 +1253,10 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname.startsWith('/addon/frost/')) {
       return await handleFrostAddon(req, res, pathname);
+    }
+
+    if (pathname.startsWith('/addon/adult/')) {
+      return await handleAdultAddon(req, res, pathname);
     }
 
     if (req.method === 'POST' && pathname.startsWith('/api/') && pathname !== '/api/webhooks/mercadopago') {

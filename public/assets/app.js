@@ -761,6 +761,7 @@ function initWizard() {
         select.append(el('option', { value: option.value, text: option.label }));
       }
       select.value = state.configs[addon.key][field.key];
+      if (field.locked) select.disabled = true;
       select.addEventListener('change', () => {
         state.configs[addon.key][field.key] = select.value;
         refreshDepends();
@@ -1131,32 +1132,13 @@ function initWizard() {
           el('span', { class: 'dot' }),
           el('div', { class: 'preview-copy' }, [
             el('strong', { text: addon.title }),
-            el('small', {
-              text: addon.ok
-                ? 'Configuração pronta'
-                : 'Vamos tentar de novo na instalação'
-            })
+            el('small', { text: 'Configuração pronta' })
           ]),
-          el('span', {
-            class: `preview-status${addon.ok ? '' : ' is-warn'}`,
-            text: addon.ok ? 'Pronto' : 'Nova tentativa'
-          })
+          el('span', { class: 'preview-status', text: 'Pronto' })
         ])
       )
     );
-
-    const failed = state.preview.filter((addon) => !addon.ok);
-    if (failed.length) {
-      const label = failed.length === 1
-        ? '1 grupo não respondeu agora'
-        : `${failed.length} grupos não responderam agora`;
-      showAlert(
-        `${label}. Você pode aplicar os outros e tentar de novo depois.`,
-        'warn'
-      );
-    } else {
-      clearAlert();
-    }
+    clearAlert();
   }
 
   installBack.addEventListener('click', () => goTo(2));
@@ -1305,14 +1287,11 @@ function initWizard() {
     listFor('Aplicados agora', data.added, null, (item) => item.title);
     listFor('Removidos', data.removed, 'warn', (item) => item.title);
     listFor('Já estavam configurados', data.skipped, null, (item) => item.title);
-    listFor('Não aplicaram', data.failed, 'err', (item) => item.title);
 
     parts.push(
       el('p', {
         class: 'hint',
-        text: data.failed?.length
-          ? 'Um grupo não respondeu agora. Abra o app e tente instalar de novo em alguns minutos.'
-          : 'Tudo certo. Abra o app e entre com a conta para começar a assistir.'
+        text: 'Tudo certo. Abra o app e entre com a conta para começar a assistir.'
       })
     );
 
@@ -1439,6 +1418,11 @@ function initAdmin() {
   const reapplyPreview = document.querySelector('#reapply-preview');
   const reapplyRun = document.querySelector('#reapply-run');
   const reapplyResult = document.querySelector('#reapply-result');
+  const frostUrl = document.querySelector('#frost-url');
+  const frostSave = document.querySelector('#frost-save');
+  const frostTest = document.querySelector('#frost-test');
+  const frostResult = document.querySelector('#frost-result');
+  const frostStatus = document.querySelector('#frost-status');
   const logoutBtn = document.querySelector('#admin-logout');
 
   tokenInput.value = sessionStorage.getItem('adminToken') || '';
@@ -2050,6 +2034,34 @@ function initAdmin() {
     }
   }
 
+  /* ---------- frost ---------- */
+
+  function renderFrost(status) {
+    if (frostStatus) {
+      frostStatus.textContent = status?.configured
+        ? `ativo · ${status.host} · ${status.code}`
+        : 'não configurado';
+    }
+    if (!frostResult) return;
+    frostResult.replaceChildren(
+      el('p', {
+        class: 'muted',
+        text: status?.configured
+          ? `Link salvo (${status.host}). O cliente recebe um endereço do Prime Flix e nunca vê esse link.`
+          : 'Nenhum link salvo ainda. Cole o link do FrostStream acima e salve.'
+      })
+    );
+  }
+
+  async function loadFrost() {
+    if (!frostResult) return;
+    try {
+      renderFrost(await adminFetch('/api/admin/frost'));
+    } catch (error) {
+      if (frostStatus) frostStatus.textContent = error.message;
+    }
+  }
+
   /* ---------- reaplicar addons ---------- */
 
   function reapplyRow(item, text, extra = null, swaps = []) {
@@ -2098,9 +2110,15 @@ function initAdmin() {
         const removidos = item.removed?.length
           ? ` · removidos: ${item.removed.map((entry) => entry.title).join(', ')}`
           : '';
+        const instalados = item.added?.length
+          ? ` · instalados: ${item.added.map((entry) => entry.title).join(', ')}`
+          : '';
+        const pendentes = item.pending?.length
+          ? ` · fora do ar agora: ${item.pending.map((entry) => entry.title).join(', ')}`
+          : '';
         return reapplyRow(
           item,
-          `${item.changed} mudança(s) ${run ? 'aplicadas' : 'previstas'} · ${item.addons} addon(s) no fim${item.trial ? ' · teste' : ''}${removidos}`,
+          `${item.changed} mudança(s) ${run ? 'aplicadas' : 'previstas'} · ${item.addons} addon(s) no fim${item.trial ? ' · teste' : ''}${instalados}${removidos}${pendentes}`,
           null,
           item.swaps || []
         );
@@ -2297,6 +2315,7 @@ function initAdmin() {
         loadSubscriptions(),
         loadTrials(),
         loadHealth(),
+        loadFrost(),
         loadReapply({ run: false })
       ]);
       if (updatedAt) {
@@ -2354,6 +2373,43 @@ function initAdmin() {
   trialsRefresh?.addEventListener('click', loadTrials);
   subsRefresh?.addEventListener('click', loadSubscriptions);
   healthRefresh?.addEventListener('click', () => loadHealth({ runCheck: true }));
+  frostTest?.addEventListener('click', async () => {
+    await loadFrost();
+    showAdminAlert('Status do FrostStream atualizado.', true);
+  });
+  frostSave?.addEventListener('click', async () => {
+    const url = (frostUrl?.value || '').trim();
+    if (!url) {
+      showAdminAlert('Cole o link do FrostStream (o que termina em /manifest.json).');
+      return;
+    }
+    frostSave.disabled = true;
+    const label = frostSave.textContent;
+    frostSave.textContent = 'Salvando...';
+    try {
+      const data = await adminFetch('/api/admin/frost', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ url })
+      });
+      renderFrost(data.status);
+      if (frostResult && data.name) {
+        frostResult.append(
+          el('p', {
+            class: 'muted',
+            text: `Respondeu como "${data.name}" · recursos: ${(data.resources || []).join(', ')}`
+          })
+        );
+      }
+      if (frostUrl) frostUrl.value = '';
+      showAdminAlert('Link do FrostStream salvo e testado.', true);
+    } catch (error) {
+      showAdminAlert(error.message);
+    } finally {
+      frostSave.disabled = false;
+      frostSave.textContent = label;
+    }
+  });
   reapplyPreview?.addEventListener('click', () => loadReapply({ run: false }));
   reapplyRun?.addEventListener('click', () => loadReapply({ run: true }));
   logoutBtn?.addEventListener('click', async () => {
