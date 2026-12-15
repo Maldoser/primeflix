@@ -1,4 +1,5 @@
 import { decrypt } from './crypto.js';
+import { config } from './config.js';
 import { getAddonCollection, setAddonCollection } from './stremio.js';
 import { buildAddon, defaultConfigFor } from './catalog.js';
 import { removalReason, removalLabel } from './cleanup.js';
@@ -6,21 +7,52 @@ import { ensureRenewalAddon, renewalNeedsUpdate } from './renewal.js';
 import * as store from './db.js';
 
 /** Addons que o site instala e que podem ser trocados em lote. */
-const MANAGED_KEYS = ['conteudo', 'catalogos', 'fontes', 'adulto'];
+const MANAGED_KEYS = ['conteudo', 'catalogos', 'fontes', 'frost', 'adulto'];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function managedByHost() {
-  const map = new Map();
+function managedDefs(email = '') {
+  const defs = [];
   for (const key of MANAGED_KEYS) {
     try {
-      const url = buildAddon(key, defaultConfigFor(key)).manifestUrl;
-      map.set(new URL(url).host, { key, url });
+      const url = buildAddon(key, defaultConfigFor(key), { email }).manifestUrl;
+      defs.push({ key, url });
     } catch {
       /* definicao invalida: ignora */
     }
   }
-  return map;
+  return defs;
+}
+
+/**
+ * Acha o addon gerenciado correspondente.
+ * No nosso dominio o host e o mesmo da renovacao, entao o caminho decide.
+ */
+function managedFor(url, defs) {
+  if (typeof url !== 'string' || !url) return null;
+
+  if (url.startsWith(`${config.publicUrl}/addon/`)) {
+    if (url.startsWith(`${config.publicUrl}/addon/frost/`)) {
+      return defs.find((item) => item.key === 'frost') || null;
+    }
+    return null;
+  }
+
+  let host = '';
+  try {
+    host = new URL(url).host;
+  } catch {
+    return null;
+  }
+  return (
+    defs.find((item) => {
+      try {
+        return new URL(item.url).host === host;
+      } catch {
+        return false;
+      }
+    }) || null
+  );
 }
 
 function authKeyOf(subscription) {
@@ -37,8 +69,8 @@ function authKeyOf(subscription) {
  * mantendo intactos os addons que o cliente instalou por conta propria.
  * Addon que o cliente removeu nao volta.
  */
-export function planCollection(collection) {
-  const hosts = managedByHost();
+export function planCollection(collection, email = '') {
+  const defs = managedDefs(email);
   const seen = new Set();
   const next = [];
   const swaps = [];
@@ -52,14 +84,7 @@ export function planCollection(collection) {
     }
 
     const url = addon?.transportUrl || addon?.url || '';
-    let host = '';
-    try {
-      host = new URL(url).host;
-    } catch {
-      host = '';
-    }
-
-    const managed = hosts.get(host);
+    const managed = managedFor(url, defs);
     if (managed) {
       if (url !== managed.url) swaps.push({ key: managed.key, from: url, to: managed.url });
       if (seen.has(managed.url)) continue;
@@ -118,7 +143,7 @@ export async function reapplyAddonCollection({ dryRun = false, onProgress = null
 
     try {
       const collection = await getAddonCollection(authKey);
-      const plan = planCollection(collection.addons);
+      const plan = planCollection(collection.addons, subscription.email);
       const renewalPending = renewalNeedsUpdate(collection.addons, subscription.email);
 
       if (!plan.changed && !renewalPending) {
@@ -166,8 +191,7 @@ export async function reapplyAddonCollection({ dryRun = false, onProgress = null
 }
 
 export function managedAddonUrls() {
-  const hosts = managedByHost();
-  return [...hosts.values()].map((item) => item.url);
+  return managedDefs().map((item) => item.url);
 }
 
 export function addonSignature() {

@@ -71,6 +71,13 @@ import {
   renewalStreams,
   renewalAccount
 } from './renewal.js';
+import {
+  frostEmailFromToken,
+  frostManifest,
+  frostRelay,
+  frostStatus,
+  saveFrostMasterUrl
+} from './frost.js';
 import * as store from './db.js';
 
 const PUBLIC_DIR = path.join(config.root, 'public');
@@ -274,11 +281,13 @@ function planAddons(plan) {
   return plan.addons.filter((key) => Boolean(addonCatalog[key]));
 }
 
-function buildDefs(plan, configs) {
+function buildDefs(plan, configs, email = '') {
   const source = configs && typeof configs === 'object' ? configs : {};
   return planAddons(plan)
     .filter((key) => key !== 'adulto' || source.adulto?.enabled === true)
-    .map((key) => buildAddon(key, source[key] ?? defaultConfigFor(key)));
+    .map((key) =>
+      buildAddon(key, source[key] ?? defaultConfigFor(key), { email })
+    );
 }
 
 /** So o que o navegador precisa: chave generica, rotulo, status e dica. */
@@ -316,12 +325,12 @@ async function recordOrderSubscription(order, fallbackEmail = null) {
 }
 
 /** Hosts dos addons que o site instala, para separar do que ja vem na Stremio. */
-function planAddonHosts(plan) {
+function planAddonHosts(plan, email = '') {
   const hosts = new Set();
   for (const key of plan.addons) {
     if (!addonCatalog[key]) continue;
     try {
-      hosts.add(new URL(buildAddon(key, defaultConfigFor(key)).manifestUrl).host);
+      hosts.add(new URL(buildAddon(key, defaultConfigFor(key), { email }).manifestUrl).host);
     } catch {
       /* ignora addon invalido */
     }
@@ -344,11 +353,13 @@ async function attachTrialAccount(subscription, plan) {
   try {
     const authKey = decrypt(trial.auth_key_encrypted);
     const collection = await getAddonCollection(authKey);
-    const hosts = planAddonHosts(plan);
+    const hosts = planAddonHosts(plan, subscription.email);
     const urls = collection.addons
       .map((addon) => addon?.transportUrl)
       .filter((url) => {
         if (typeof url !== 'string') return false;
+        // O addon de renovacao fica sempre: e o caminho de volta do cliente.
+        if (url.startsWith(`${config.publicUrl}/addon/renovar/`)) return false;
         try {
           return hosts.has(new URL(url).host);
         } catch {
@@ -583,7 +594,7 @@ async function handlePreview(req, res, body) {
   const plan = findPlan(typeof body.planId === 'string' ? body.planId : '');
   if (!plan) return sendJson(res, 404, { error: 'Plano não encontrado.' });
 
-  const defs = buildDefs(plan, body.configs);
+  const defs = buildDefs(plan, body.configs, body.email || 'preview@primeflix.local');
   const probed = await probeAddons(defs);
   return sendJson(res, 200, {
     addons: publicProbe(probed),
@@ -643,7 +654,7 @@ async function handleInstall(req, res, body) {
     });
   }
 
-  const defs = buildDefs(plan, body.configs);
+  const defs = buildDefs(plan, body.configs, session.email);
   const probed = await probeAddons(defs);
 
   if (probed.every((item) => !item.ok)) {
@@ -808,6 +819,29 @@ async function handleAdminAddonHealthCheck(req, res) {
   return sendJson(res, 200, { addons: addonHealthReport() });
 }
 
+function handleAdminFrostStatus(req, res) {
+  if (!requireAdmin(req)) return sendJson(res, 401, { error: 'Token inválido.' });
+  return sendJson(res, 200, frostStatus());
+}
+
+/** Guarda o link pessoal do FrostStream criptografado no banco. */
+async function handleAdminFrostSave(req, res) {
+  if (!requireAdmin(req)) return sendJson(res, 401, { error: 'Token inválido.' });
+  const body = await readJson(req).catch(() => null);
+  try {
+    saveFrostMasterUrl(body?.url);
+    const manifest = await frostManifest();
+    return sendJson(res, 200, {
+      ok: true,
+      status: frostStatus(),
+      name: manifest?.name || null,
+      resources: manifest?.resources || []
+    });
+  } catch (error) {
+    return sendJson(res, 400, { error: error?.message || 'Não foi possível salvar.' });
+  }
+}
+
 async function handleAdminReapply(req, res, { dryRun }) {
   if (!requireAdmin(req)) return sendJson(res, 401, { error: 'Token inválido.' });
   try {
@@ -867,6 +901,40 @@ function handleRenewalAddon(req, res, pathname) {
     return sendAddonJson(res, 200, renewalStreams(email));
   }
   return sendAddonJson(res, 404, { error: 'Não encontrado.' });
+}
+
+/** Addon do FrostStream atras do nosso dominio: o cliente nunca ve o token. */
+async function handleFrostAddon(req, res, pathname) {
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      ...SECURITY_HEADERS,
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'GET, OPTIONS',
+      'access-control-allow-headers': 'content-type'
+    });
+    return res.end();
+  }
+  if (req.method !== 'GET') {
+    return sendAddonJson(res, 405, { error: 'Método não permitido.' });
+  }
+
+  const rest = pathname.slice('/addon/frost/'.length);
+  const slash = rest.indexOf('/');
+  if (slash === -1) return sendAddonJson(res, 404, { error: 'Não encontrado.' });
+
+  const token = decodeURIComponent(rest.slice(0, slash));
+  const action = rest.slice(slash + 1);
+  if (!frostEmailFromToken(token)) {
+    return sendAddonJson(res, 404, { error: 'Não encontrado.' });
+  }
+
+  if (action === 'manifest.json') {
+    return sendAddonJson(res, 200, await frostManifest());
+  }
+
+  const data = await frostRelay(action);
+  if (!data) return sendAddonJson(res, 404, { error: 'Não encontrado.' });
+  return sendAddonJson(res, 200, data);
 }
 
 /* ---------- area de renovacao (link do addon) ---------- */
@@ -1151,6 +1219,10 @@ const server = http.createServer(async (req, res) => {
       return handleRenewalAddon(req, res, pathname);
     }
 
+    if (pathname.startsWith('/addon/frost/')) {
+      return await handleFrostAddon(req, res, pathname);
+    }
+
     if (req.method === 'POST' && pathname.startsWith('/api/') && pathname !== '/api/webhooks/mercadopago') {
       if (!sameOrigin(req)) return sendJson(res, 403, { error: 'Origem inválida.' });
     }
@@ -1338,6 +1410,14 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/api/admin/addons/health/check' && req.method === 'POST') {
       return await handleAdminAddonHealthCheck(req, res);
+    }
+
+    if (pathname === '/api/admin/frost' && req.method === 'GET') {
+      return handleAdminFrostStatus(req, res);
+    }
+
+    if (pathname === '/api/admin/frost' && req.method === 'POST') {
+      return await handleAdminFrostSave(req, res);
     }
 
     if (pathname === '/api/admin/reapply' && req.method === 'GET') {

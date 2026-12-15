@@ -30,7 +30,7 @@ export const plans = [
     periodMonths: 1,
     periodSuffix: '/mês',
     billingNote: 'Cobrança mensal. Cancele quando quiser.',
-    addons: ['conteudo', 'catalogos', 'fontes', 'adulto'],
+    addons: ['conteudo', 'catalogos', 'fontes', 'frost', 'adulto'],
     features: fullFeatures
   },
   {
@@ -43,7 +43,7 @@ export const plans = [
     periodMonths: 12,
     periodSuffix: '/ano',
     billingNote: 'R$ 149,90 por 12 meses. Renova a cada 12 meses. Equivale a R$ 12,49/mês.',
-    addons: ['conteudo', 'catalogos', 'fontes', 'adulto'],
+    addons: ['conteudo', 'catalogos', 'fontes', 'frost', 'adulto'],
     features: fullFeatures
   }
 ];
@@ -63,7 +63,7 @@ const legacyPlans = [
     periodMonths: 3,
     periodSuffix: '/trimestre',
     billingNote: 'Plano antigo, mantido para assinaturas existentes.',
-    addons: ['conteudo', 'catalogos', 'fontes', 'adulto'],
+    addons: ['conteudo', 'catalogos', 'fontes', 'frost', 'adulto'],
     features: fullFeatures
   }
 ];

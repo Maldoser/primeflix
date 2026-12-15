@@ -4,10 +4,13 @@
  * As opcoes abaixo espelham as paginas de configuracao de cada addon:
  * - FenixFlix: /configure (qualidades, audio, catalogos)
  * - Torrentio: base fixa definida pelo dono; so o idioma base muda por cliente
- * - FrostStream: manifest fixo, sem opcoes publicas
+ * - FrostStream: entra por um proxy do site, com token por cliente
  *
  * Para adicionar um addon novo, crie uma entrada aqui com build() e fields.
  */
+
+import { config } from './config.js';
+import { frostToken } from './frost.js';
 
 const fenixQualities = [
   { value: '4k', label: '4K' },
@@ -289,14 +292,15 @@ export const addonCatalog = {
     }
   },
 
-  canais: {
-    key: 'canais',
-    title: 'Canais ao vivo',
-    tagline: 'Canais de TV para assistir dentro do app. Em breve.',
+  frost: {
+    key: 'frost',
+    title: 'Canais e extras',
+    tagline: 'Canais ao vivo e fontes alternativas para filmes e séries.',
     accent: '#4f8bff',
     fields: [],
-    build() {
-      return 'https://froststream.cloutteam.com/manifest.json';
+    build(_input, context = {}) {
+      const email = context.email || 'preview@primeflix.local';
+      return `${config.publicUrl}/addon/frost/${frostToken(email)}/manifest.json`;
     }
   },
 
@@ -598,7 +602,7 @@ export function sanitizeConfig(key, raw) {
 }
 
 /** Monta a definicao interna de um grupo: rotulo generico e a URL final do manifest. */
-export function buildAddon(key, rawConfig) {
+export function buildAddon(key, rawConfig, context = {}) {
   const addon = addonCatalog[key];
   if (!addon) throw new Error(`grupo desconhecido: ${key}`);
   const config = sanitizeConfig(key, rawConfig);
@@ -607,7 +611,7 @@ export function buildAddon(key, rawConfig) {
     title: addon.title,
     tagline: addon.tagline,
     accent: addon.accent,
-    manifestUrl: addon.build(config)
+    manifestUrl: addon.build(config, context)
   };
 }
 
