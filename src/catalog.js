@@ -187,7 +187,7 @@ const frostLanguages = frostSecondaryLanguages;
 export const addonCatalog = {
   conteudo: {
     key: 'conteudo',
-    title: 'Filmes e séries',
+    title: 'Filmes, séries e lançamentos',
     tagline: 'Dublado e legendado, nas qualidades que você escolher.',
     accent: '#ff7a2f',
     fields: [
@@ -296,8 +296,8 @@ export const addonCatalog = {
 
   frost: {
     key: 'frost',
-    title: 'Canais e extras',
-    tagline: 'Canais ao vivo e fontes alternativas para filmes e séries.',
+    title: 'TV ao vivo',
+    tagline: 'Mais de 100 canais: Globo, Band, HBO, ESPN e mais. E fontes extras para filmes e séries.',
     accent: '#4f8bff',
     fields: [
       {

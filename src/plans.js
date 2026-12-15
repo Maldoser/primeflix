@@ -8,7 +8,7 @@
 import { addonCatalog } from './catalog.js';
 
 const fullFeatures = [
-  'Filmes, séries e novelas dublados e legendados',
+  'Filmes, séries, novelas e lançamentos dublados e legendados',
   '100 canais de TV ao vivo, inclusive Globo, Band, HBO e ESPN',
   'Catálogos da Netflix, Globo e outros serviços',
   'Você escolhe os catálogos: anime, +18, filmes antigos e mais',
