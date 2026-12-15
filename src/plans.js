@@ -9,6 +9,7 @@ import { addonCatalog } from './catalog.js';
 
 const fullFeatures = [
   'Filmes, séries e novelas dublados e legendados',
+  '100 canais de TV ao vivo, inclusive Globo, Band, HBO e ESPN',
   'Catálogos da Netflix, Globo e outros serviços',
   'Você escolhe os catálogos: anime, +18, filmes antigos e mais',
   'Mais opções de fontes para filmes e séries',
@@ -30,7 +31,7 @@ export const plans = [
     periodMonths: 1,
     periodSuffix: '/mês',
     billingNote: 'Cobrança mensal. Cancele quando quiser.',
-    addons: ['conteudo', 'catalogos', 'fontes', 'frost', 'adulto'],
+    addons: ['frost', 'conteudo', 'fontes', 'catalogos', 'adulto'],
     features: fullFeatures
   },
   {
@@ -43,7 +44,7 @@ export const plans = [
     periodMonths: 12,
     periodSuffix: '/ano',
     billingNote: 'R$ 149,90 por 12 meses. Renova a cada 12 meses. Equivale a R$ 12,49/mês.',
-    addons: ['conteudo', 'catalogos', 'fontes', 'frost', 'adulto'],
+    addons: ['frost', 'conteudo', 'fontes', 'catalogos', 'adulto'],
     features: fullFeatures
   }
 ];
@@ -63,7 +64,7 @@ const legacyPlans = [
     periodMonths: 3,
     periodSuffix: '/trimestre',
     billingNote: 'Plano antigo, mantido para assinaturas existentes.',
-    addons: ['conteudo', 'catalogos', 'fontes', 'frost', 'adulto'],
+    addons: ['frost', 'conteudo', 'fontes', 'catalogos', 'adulto'],
     features: fullFeatures
   }
 ];

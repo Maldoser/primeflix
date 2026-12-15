@@ -2116,9 +2116,10 @@ function initAdmin() {
         const pendentes = item.pending?.length
           ? ` · fora do ar agora: ${item.pending.map((entry) => entry.title).join(', ')}`
           : '';
+        const ordem = item.reordered ? ' · ordem ajustada' : '';
         return reapplyRow(
           item,
-          `${item.changed} mudança(s) ${run ? 'aplicadas' : 'previstas'} · ${item.addons} addon(s) no fim${item.trial ? ' · teste' : ''}${instalados}${removidos}${pendentes}`,
+          `${item.changed} mudança(s) ${run ? 'aplicadas' : 'previstas'} · ${item.addons} addon(s) no fim${item.trial ? ' · teste' : ''}${instalados}${removidos}${pendentes}${ordem}`,
           null,
           item.swaps || []
         );

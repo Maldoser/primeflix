@@ -98,6 +98,39 @@ function planKeysFor(planId) {
  * mantendo intactos os addons que o cliente instalou por conta propria.
  * Addon do plano que faltou na instalacao entra agora, sem o cliente ver.
  */
+/**
+ * Coloca os addons do site na ordem do plano, sem mexer nos do cliente.
+ * Cada addon do site mantem a posicao que ja ocupava; so o conteudo troca de lugar.
+ */
+function orderManaged(addons, defs, planId) {
+  const order = planKeysFor(planId);
+  const slots = [];
+  const byKey = new Map();
+
+  addons.forEach((addon, index) => {
+    const url = addon?.transportUrl || addon?.url || '';
+    const managed = managedFor(url, defs);
+    if (!managed) return;
+    slots.push(index);
+    if (!byKey.has(managed.key)) byKey.set(managed.key, addon);
+  });
+
+  if (slots.length < 2) return { addons, reordered: false };
+
+  const ordered = order.map((key) => byKey.get(key)).filter(Boolean);
+  // Addon do site fora do plano (ex.: +18 instalado a mao) vai para o fim.
+  for (const [key, addon] of byKey) {
+    if (!order.includes(key)) ordered.push(addon);
+  }
+
+  const next = [...addons];
+  slots.forEach((slot, index) => {
+    if (ordered[index]) next[slot] = ordered[index];
+  });
+  const reordered = slots.some((slot, index) => next[slot] !== addons[slot]);
+  return { addons: reordered ? next : addons, reordered };
+}
+
 export async function planCollection(collection, email = '', planId = '') {
   const defs = managedDefs(email);
   const seen = new Set();
@@ -153,13 +186,16 @@ export async function planCollection(collection, email = '', planId = '') {
     }
   }
 
+  const order = orderManaged(next, defs, planId);
+
   return {
-    addons: next,
-    changed: swaps.length + removed.length + added.length,
+    addons: order.addons,
+    changed: swaps.length + removed.length + added.length + (order.reordered ? 1 : 0),
     swaps,
     removed,
     added,
-    pending
+    pending,
+    reordered: order.reordered
   };
 }
 
@@ -229,6 +265,7 @@ export async function reapplyAddonCollection({ dryRun = false, onProgress = null
         removed: plan.removed,
         added: plan.added,
         pending: plan.pending,
+        reordered: plan.reordered,
         renewal: renewalPending
       });
       if (onProgress) onProgress(report);
