@@ -14,7 +14,7 @@ import { frostLangFromUrl } from './frost.js';
 import * as store from './db.js';
 
 /** Addons que o site instala e que podem ser trocados em lote. */
-const MANAGED_KEYS = ['conteudo', 'catalogos', 'fontes', 'frost', 'adulto'];
+const MANAGED_KEYS = ['conteudo', 'catalogos', 'fontes', 'frost', 'adulto', 'adulto2'];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -47,6 +47,9 @@ function managedFor(url, defs) {
     }
     if (url.startsWith(`${config.publicUrl}/addon/adult/`)) {
       return defs.find((item) => item.key === 'adulto') || null;
+    }
+    if (url.startsWith(`${config.publicUrl}/addon/adult2/`)) {
+      return defs.find((item) => item.key === 'adulto2') || null;
     }
     return null;
   }
@@ -122,11 +125,16 @@ function authKeyOf(subscription) {
   }
 }
 
-/** Addons que o plano entrega. O +18 fica de fora: e opcional. */
-function planKeysFor(planId) {
+/** Addons que o plano entrega. Os +18 so entram quando o cliente ligou. */
+function planKeysFor(planId, prefs = null) {
   const plan = findPlan(planId) || findLegacyPlan(planId);
   if (!plan) return [];
-  return plan.addons.filter((key) => addonCatalog[key] && key !== 'adulto');
+  const adultoOn = prefs?.adulto === true;
+  return plan.addons.filter((key) => {
+    if (!addonCatalog[key]) return false;
+    if (key === 'adulto' || key === 'adulto2') return adultoOn;
+    return true;
+  });
 }
 
 /**
@@ -228,7 +236,7 @@ export async function planCollection(collection, email = '', planId = '', prefs 
     next.push(addon);
   }
 
-  for (const key of planKeysFor(planId)) {
+  for (const key of planKeysFor(planId, prefs)) {
     if (seenKeys.has(key) || disabled.has(key)) continue;
     const saved = configs && typeof configs[key] === 'object' ? configs[key] : {};
     const def = buildAddon(key, { ...defaultConfigFor(key), ...saved }, { email });

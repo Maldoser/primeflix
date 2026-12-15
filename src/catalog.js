@@ -351,6 +351,19 @@ export const addonCatalog = {
     }
   },
 
+  adulto2: {
+    key: 'adulto2',
+    title: '+18 Catálogos',
+    tagline: 'Segundo addon adulto, com catálogos por estúdio e atriz.',
+    accent: '#ff6b9d',
+    hidden: true,
+    fields: [],
+    build(_input, context = {}) {
+      const email = context.email || 'preview@primeflix.local';
+      return `${config.publicUrl}/addon/adult2/${frostToken(email)}/manifest.json`;
+    }
+  },
+
   fontes: {
     key: 'fontes',
     title: 'Fontes extras',
@@ -768,7 +781,7 @@ const preferenceFields = [
   {
     key: 'adulto',
     label: 'Conteúdo +18',
-    hint: 'Addon separado, com fontes próprias. Só instala se você ligar.',
+    hint: 'Dois addons adultos com fontes e catálogos próprios. Só entram se você ligar.',
     type: 'toggle',
     default: false
   }
@@ -927,7 +940,7 @@ export function disabledAddonKeys(raw) {
   const disabled = [];
   if (!prefs.tv) disabled.push('frost');
   if (!prefs.extras) disabled.push('fontes');
-  if (!prefs.adulto) disabled.push('adulto');
+  if (!prefs.adulto) disabled.push('adulto', 'adulto2');
   return disabled;
 }
 

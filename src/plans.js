@@ -31,7 +31,7 @@ export const plans = [
     periodMonths: 1,
     periodSuffix: '/mês',
     billingNote: 'Cobrança mensal. Cancele quando quiser.',
-    addons: ['frost', 'conteudo', 'fontes', 'catalogos', 'adulto'],
+    addons: ['frost', 'conteudo', 'fontes', 'catalogos', 'adulto', 'adulto2'],
     features: fullFeatures
   },
   {
@@ -44,7 +44,7 @@ export const plans = [
     periodMonths: 12,
     periodSuffix: '/ano',
     billingNote: 'R$ 149,90 por 12 meses. Renova a cada 12 meses. Equivale a R$ 12,49/mês.',
-    addons: ['frost', 'conteudo', 'fontes', 'catalogos', 'adulto'],
+    addons: ['frost', 'conteudo', 'fontes', 'catalogos', 'adulto', 'adulto2'],
     features: fullFeatures
   }
 ];
@@ -64,7 +64,7 @@ const legacyPlans = [
     periodMonths: 3,
     periodSuffix: '/trimestre',
     billingNote: 'Plano antigo, mantido para assinaturas existentes.',
-    addons: ['frost', 'conteudo', 'fontes', 'catalogos', 'adulto'],
+    addons: ['frost', 'conteudo', 'fontes', 'catalogos', 'adulto', 'adulto2'],
     features: fullFeatures
   }
 ];
@@ -83,7 +83,7 @@ const extraBenefits = [
 
 function planIncluded(plan) {
   const included = plan.addons
-    .filter((key) => addonCatalog[key] && key !== 'adulto')
+    .filter((key) => addonCatalog[key] && key !== 'adulto' && key !== 'adulto2')
     .map((key) => ({
       key,
       title: addonCatalog[key].title,

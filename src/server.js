@@ -91,6 +91,7 @@ import {
   saveFrostMasterUrl
 } from './frost.js';
 import { adultManifest, adultRelay } from './adult.js';
+import { adult2Manifest, adult2Relay } from './adult2.js';
 import * as store from './db.js';
 
 const PUBLIC_DIR = path.join(config.root, 'public');
@@ -975,7 +976,7 @@ async function handleFrostAddon(req, res, pathname) {
 }
 
 /** Addon +18 tambem atras do nosso dominio, pelo mesmo motivo do Frost. */
-async function handleAdultAddon(req, res, pathname) {
+async function handleAdultAddon(req, res, pathname, provider) {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       ...SECURITY_HEADERS,
@@ -989,7 +990,7 @@ async function handleAdultAddon(req, res, pathname) {
     return sendAddonJson(res, 405, { error: 'Método não permitido.' });
   }
 
-  const rest = pathname.slice('/addon/adult/'.length);
+  const rest = pathname.slice(provider.prefix.length);
   const slash = rest.indexOf('/');
   if (slash === -1) return sendAddonJson(res, 404, { error: 'Não encontrado.' });
 
@@ -1000,10 +1001,10 @@ async function handleAdultAddon(req, res, pathname) {
   }
 
   if (action === 'manifest.json') {
-    return sendAddonJson(res, 200, await adultManifest());
+    return sendAddonJson(res, 200, await provider.manifest());
   }
 
-  const data = await adultRelay(action);
+  const data = await provider.relay(action);
   if (!data) return sendAddonJson(res, 404, { error: 'Não encontrado.' });
   return sendAddonJson(res, 200, data);
 }
@@ -1295,7 +1296,19 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname.startsWith('/addon/adult/')) {
-      return await handleAdultAddon(req, res, pathname);
+      return await handleAdultAddon(req, res, pathname, {
+        prefix: '/addon/adult/',
+        manifest: adultManifest,
+        relay: adultRelay
+      });
+    }
+
+    if (pathname.startsWith('/addon/adult2/')) {
+      return await handleAdultAddon(req, res, pathname, {
+        prefix: '/addon/adult2/',
+        manifest: adult2Manifest,
+        relay: adult2Relay
+      });
     }
 
     if (req.method === 'POST' && pathname.startsWith('/api/') && pathname !== '/api/webhooks/mercadopago') {
