@@ -60,7 +60,8 @@ import {
 import {
   reapplyAddonCollection,
   addonSignature,
-  reorderAccountAddons
+  reorderAccountAddons,
+  removeDisabledAddons
 } from './reapply.js';
 import {
   adminAuthEnabled,
@@ -689,6 +690,21 @@ async function handleInstall(req, res, body) {
 
   const result = await installAddons(session.authKey, probed);
   const installedAddons = probed.map((item) => item.manifestUrl);
+
+  // Desmarcou TV, +18 ou mais players? Sai da conta agora, nao so no reapply.
+  try {
+    const dropped = await removeDisabledAddons(
+      session.authKey,
+      session.email,
+      body.prefs ?? body.configs
+    );
+    if (dropped.removed.length > 0) {
+      result.removed = [...(result.removed || []), ...dropped.removed];
+      result.total = Math.max(0, (result.total || 0) - dropped.removed.length);
+    }
+  } catch (error) {
+    console.error('[instalar] remover desmarcados', session.email, error?.message || error);
+  }
 
   // Guarda o que a pessoa escolheu: o reapply nao pode voltar para o padrao.
   store.saveAccountConfigs(

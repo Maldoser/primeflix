@@ -184,6 +184,38 @@ export function orderCollection(addons, email = '', planId = '') {
   return { addons: reordered ? next : addons, reordered };
 }
 
+/**
+ * Tira da conta os addons que o cliente acabou de desmarcar.
+ *
+ * Sem isso, desmarcar "TV ao vivo" e instalar de novo so adicionava o que
+ * estava marcado: a TV continuava instalada ate a proxima rodada do reapply.
+ */
+export async function removeDisabledAddons(authKey, email, prefs) {
+  const disabled = new Set(disabledAddonKeys(prefs));
+  if (disabled.size === 0) return { removed: [] };
+
+  const collection = await getAddonCollection(authKey);
+  const defs = managedDefs(email);
+  const removed = [];
+
+  const next = collection.addons.filter((addon) => {
+    const url = addon?.transportUrl || addon?.url || '';
+    const managed = managedFor(url, defs);
+    if (!managed || !disabled.has(managed.key)) return true;
+    removed.push({
+      key: managed.key,
+      title:
+        addon?.manifest?.name ||
+        addonCatalog[managed.key]?.title ||
+        managed.key
+    });
+    return false;
+  });
+
+  if (removed.length > 0) await setAddonCollection(authKey, next);
+  return { removed };
+}
+
 /** Aplica a ordem numa conta que ja existe (usado logo depois de instalar). */
 export async function reorderAccountAddons(authKey, email, planId) {
   const collection = await getAddonCollection(authKey);
