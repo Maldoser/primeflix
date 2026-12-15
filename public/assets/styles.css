@@ -218,9 +218,9 @@ img, svg {
 }
 
 .btn-primary {
-  background: linear-gradient(115deg, #a78bfa, #7c3aed 55%, #6d28d9);
+  background: linear-gradient(115deg, #8b5cf6, #7c3aed 55%, #6d28d9);
   border-color: rgba(167, 139, 250, 0.55);
-  color: #0d0718;
+  color: #fff;
   box-shadow: 0 10px 28px rgba(124, 58, 237, 0.26);
 }
 
