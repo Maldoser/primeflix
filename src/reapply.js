@@ -98,37 +98,55 @@ function planKeysFor(planId) {
  * mantendo intactos os addons que o cliente instalou por conta propria.
  * Addon do plano que faltou na instalacao entra agora, sem o cliente ver.
  */
+function isRenewalAddon(addon) {
+  const url = addon?.transportUrl || addon?.url || '';
+  return typeof url === 'string' && url.startsWith(`${config.publicUrl}/addon/renovar/`);
+}
+
 /**
- * Coloca os addons do site na ordem do plano, sem mexer nos do cliente.
- * Cada addon do site mantem a posicao que ja ocupava; so o conteudo troca de lugar.
+ * Ordem final da colecao: aviso de renovacao, depois os addons do plano na
+ * ordem escolhida (TV ao vivo, filmes, fontes) e por ultimo o resto.
+ * O Stremio lista as fontes nessa mesma ordem.
  */
-function orderManaged(addons, defs, planId) {
+export function orderCollection(addons, email = '', planId = '') {
+  const defs = managedDefs(email);
   const order = planKeysFor(planId);
-  const slots = [];
-  const byKey = new Map();
+  const renewal = [];
+  const managed = new Map();
+  const rest = [];
 
-  addons.forEach((addon, index) => {
+  for (const addon of addons) {
+    if (isRenewalAddon(addon)) {
+      renewal.push(addon);
+      continue;
+    }
     const url = addon?.transportUrl || addon?.url || '';
-    const managed = managedFor(url, defs);
-    if (!managed) return;
-    slots.push(index);
-    if (!byKey.has(managed.key)) byKey.set(managed.key, addon);
-  });
+    const found = managedFor(url, defs);
+    if (found) {
+      if (!managed.has(found.key)) managed.set(found.key, addon);
+      continue;
+    }
+    rest.push(addon);
+  }
 
-  if (slots.length < 2) return { addons, reordered: false };
-
-  const ordered = order.map((key) => byKey.get(key)).filter(Boolean);
-  // Addon do site fora do plano (ex.: +18 instalado a mao) vai para o fim.
-  for (const [key, addon] of byKey) {
+  const ordered = order.map((key) => managed.get(key)).filter(Boolean);
+  // Addon do site fora do plano (ex.: +18 instalado a mao) entra logo depois.
+  for (const [key, addon] of managed) {
     if (!order.includes(key)) ordered.push(addon);
   }
 
-  const next = [...addons];
-  slots.forEach((slot, index) => {
-    if (ordered[index]) next[slot] = ordered[index];
-  });
-  const reordered = slots.some((slot, index) => next[slot] !== addons[slot]);
+  const next = [...renewal, ...ordered, ...rest];
+  const reordered = next.length === addons.length && next.some((a, i) => a !== addons[i]);
   return { addons: reordered ? next : addons, reordered };
+}
+
+/** Aplica a ordem numa conta que ja existe (usado logo depois de instalar). */
+export async function reorderAccountAddons(authKey, email, planId) {
+  const collection = await getAddonCollection(authKey);
+  const result = orderCollection(collection.addons, email, planId);
+  if (!result.reordered) return { reordered: false };
+  await setAddonCollection(authKey, result.addons);
+  return { reordered: true };
 }
 
 export async function planCollection(collection, email = '', planId = '') {
@@ -186,7 +204,7 @@ export async function planCollection(collection, email = '', planId = '') {
     }
   }
 
-  const order = orderManaged(next, defs, planId);
+  const order = orderCollection(next, email, planId);
 
   return {
     addons: order.addons,

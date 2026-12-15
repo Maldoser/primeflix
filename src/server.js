@@ -50,7 +50,11 @@ import {
   addonHealthReport,
   startAddonHealthMonitor
 } from './health.js';
-import { reapplyAddonCollection, addonSignature } from './reapply.js';
+import {
+  reapplyAddonCollection,
+  addonSignature,
+  reorderAccountAddons
+} from './reapply.js';
 import {
   adminAuthEnabled,
   buildSessionCookie,
@@ -684,6 +688,12 @@ async function handleInstall(req, res, body) {
         error?.message || error
       );
     }
+  }
+
+  try {
+    await reorderAccountAddons(session.authKey, session.email, plan.id);
+  } catch (error) {
+    console.error('[ordem] addons', session.email, error?.message || error);
   }
 
   consumeOrder(orderId);

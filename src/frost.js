@@ -9,6 +9,11 @@ const MANIFEST_TTL_MS = 10 * 60 * 1000;
 
 const cache = { url: '', at: 0, manifest: null };
 
+/** Repasse recente do FrostStream (stream/catalogo/meta). */
+const RELAY_TTL_MS = 60_000;
+const RELAY_MAX = 200;
+const relayCache = new Map();
+
 /** Link pessoal do FrostStream, guardado criptografado no banco. */
 export function frostMasterUrl() {
   const saved = store.getMeta('frost_master_url');
@@ -303,10 +308,23 @@ export async function frostRelay(action, code = 'pt-none') {
   const base = masterBase();
   if (!base) return null;
 
+  // Repeticao dentro de 1 minuto sai da memoria: responde na hora, como o Torrentio.
+  const lang = normalizeFrostLang(code) || 'pt-none';
+  const cacheKey = `${lang}|${action}`;
+  const cached = relayCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < RELAY_TTL_MS) return cached.data;
+
   try {
     const data = await fetchJson(`${base}/${action}`);
-    if (!action.startsWith('stream/')) return data;
-    return filterLanguage(rebrand(data), code);
+    const result = action.startsWith('stream/')
+      ? filterLanguage(rebrand(data), lang)
+      : data;
+
+    if (relayCache.size >= RELAY_MAX) {
+      relayCache.delete(relayCache.keys().next().value);
+    }
+    relayCache.set(cacheKey, { at: Date.now(), data: result });
+    return result;
   } catch (error) {
     console.error('[frost] relay', action, error?.message || error);
     return { streams: [] };
