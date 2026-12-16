@@ -375,7 +375,11 @@ export async function reapplyAddonCollection({ dryRun = false, onProgress = null
       const renewalPending = renewalNeedsUpdate(collection.addons, subscription.email);
 
       if (!plan.changed && !renewalPending) {
-        report.unchanged.push({ email: subscription.email, addons: plan.addons.length });
+        report.unchanged.push({
+          email: subscription.email,
+          addons: plan.addons.length,
+          order: plan.order
+        });
         continue;
       }
 
