@@ -147,9 +147,28 @@ function isRenewalAddon(addon) {
   return typeof url === 'string' && url.startsWith(`${config.publicUrl}/addon/renovar/`);
 }
 
+/** Quanto antes do vencimento o aviso de renovacao sobe para o topo. */
+const RENEWAL_TOP_DAYS = 7;
+
 /**
- * Ordem final da colecao: aviso de renovacao, depois os addons do plano na
- * ordem escolhida (TV ao vivo, filmes, fontes) e por ultimo o resto.
+ * O aviso de renovacao so vai para o topo quando o plano esta perto de vencer.
+ * Fora disso ele fica no fim: o cliente quer ver o conteudo primeiro.
+ */
+function renewalGoesTop(email, now = Date.now()) {
+  if (!email) return false;
+  const key = String(email).trim().toLowerCase();
+  const assinatura = store.getSubscriptionByEmail(key);
+  const teste = store.getTrialByEmail(key);
+  const vencimento = assinatura?.expires_at || teste?.expires_at || 0;
+  if (!vencimento) return false;
+  const suspensa = assinatura?.status === 'suspended';
+  return suspensa || vencimento - now <= RENEWAL_TOP_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/**
+ * Ordem final da colecao: os addons do plano na ordem de importancia
+ * (TV ao vivo, filmes, fontes, catalogos), o resto no fim e o aviso de
+ * renovacao no topo quando o vencimento esta chegando.
  * O Stremio lista as fontes nessa mesma ordem.
  */
 export function orderCollection(addons, email = '', planId = '') {
@@ -179,7 +198,9 @@ export function orderCollection(addons, email = '', planId = '') {
     if (!order.includes(key)) ordered.push(addon);
   }
 
-  const next = [...renewal, ...ordered, ...rest];
+  const next = renewalGoesTop(email)
+    ? [...renewal, ...ordered, ...rest]
+    : [...ordered, ...rest, ...renewal];
   const reordered = next.length === addons.length && next.some((a, i) => a !== addons[i]);
   return { addons: reordered ? next : addons, reordered };
 }
@@ -295,6 +316,10 @@ export async function planCollection(collection, email = '', planId = '', prefs 
 
   return {
     addons: order.addons,
+    // Nomes na ordem em que o Stremio vai listar, so para conferir no painel.
+    order: order.addons.map(
+      (addon) => addon?.manifest?.name || addon?.transportName || 'sem nome'
+    ),
     changed: swaps.length + removed.length + added.length + (order.reordered ? 1 : 0),
     swaps,
     removed,
@@ -372,7 +397,8 @@ export async function reapplyAddonCollection({ dryRun = false, onProgress = null
         added: plan.added,
         pending: plan.pending,
         reordered: plan.reordered,
-        renewal: renewalPending
+        renewal: renewalPending,
+        order: plan.order
       });
       if (onProgress) onProgress(report);
       // Uma conta por vez, com respiro, para nao derrubar a API.
