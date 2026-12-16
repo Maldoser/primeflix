@@ -9,7 +9,7 @@ import {
 } from './catalog.js';
 import { findPlan, findLegacyPlan } from './plans.js';
 import { removalReason, removalLabel } from './cleanup.js';
-import { ensureRenewalAddon, renewalNeedsUpdate } from './renewal.js';
+import { ensureRenewalAddon, renewalNeedsUpdate, renewalShouldLead } from './renewal.js';
 import { frostLangFromUrl } from './frost.js';
 import * as store from './db.js';
 
@@ -148,22 +148,7 @@ function isRenewalAddon(addon) {
 }
 
 /** Quanto antes do vencimento o aviso de renovacao sobe para o topo. */
-const RENEWAL_TOP_DAYS = 7;
-
-/**
- * O aviso de renovacao so vai para o topo quando o plano esta perto de vencer.
- * Fora disso ele fica no fim: o cliente quer ver o conteudo primeiro.
- */
-function renewalGoesTop(email, now = Date.now()) {
-  if (!email) return false;
-  const key = String(email).trim().toLowerCase();
-  const assinatura = store.getSubscriptionByEmail(key);
-  const teste = store.getTrialByEmail(key);
-  const vencimento = assinatura?.expires_at || teste?.expires_at || 0;
-  if (!vencimento) return false;
-  const suspensa = assinatura?.status === 'suspended';
-  return suspensa || vencimento - now <= RENEWAL_TOP_DAYS * 24 * 60 * 60 * 1000;
-}
+const renewalGoesTop = (email) => renewalShouldLead(email);
 
 /**
  * Ordem final da colecao: os addons do plano na ordem de importancia

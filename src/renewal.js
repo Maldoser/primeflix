@@ -57,7 +57,7 @@ export function renewalManifest() {
   return {
     id: ADDON_ID,
     version: '1.0.0',
-    name: 'Prime Flix',
+    name: 'Prime Flix - Renovação',
     description: 'Avisos de renovação da sua assinatura Prime Flix.',
     logo: `${config.publicUrl}/assets/favicon.svg`,
     resources: ['stream'],
@@ -67,19 +67,43 @@ export function renewalManifest() {
   };
 }
 
-function isRenewalAddon(addon) {  return (
+function isRenewalAddon(addon) {
+  return (
     addon?.manifest?.id === ADDON_ID ||
     (typeof addon?.transportUrl === 'string' &&
       addon.transportUrl.startsWith(`${config.publicUrl}/addon/renovar/`))
   );
 }
 
-/** O aviso precisa ser o primeiro addon e apontar para o endereco atual. */
+/** Quanto antes do vencimento o aviso de renovacao sobe para o topo. */
+export const RENEWAL_TOP_DAYS = 7;
+
+/**
+ * O aviso so fica em primeiro quando o plano esta perto de vencer (ou ja
+ * esta suspenso). Fora disso ele vai para o fim: o cliente quer ver o
+ * conteudo primeiro.
+ */
+export function renewalShouldLead(email, now = Date.now()) {
+  const key = String(email || '').trim().toLowerCase();
+  if (!key) return false;
+  const assinatura = store.getSubscriptionByEmail(key);
+  const teste = store.getTrialByEmail(key);
+  const vencimento = assinatura?.expires_at || teste?.expires_at || 0;
+  if (!vencimento) return true;
+  if (assinatura?.status === 'suspended' || assinatura?.status === 'expired') return true;
+  return vencimento - now <= RENEWAL_TOP_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/** O aviso precisa existir, apontar para o endereco atual e ter o nome novo. */
 export function renewalNeedsUpdate(addons, email) {
   if (!Array.isArray(addons)) return false;
   const url = renewalAddonUrl(email);
   const existing = addons.find(isRenewalAddon);
-  return !(isRenewalAddon(addons[0]) && existing?.transportUrl === url);
+  if (!existing) return true;
+  return (
+    existing.transportUrl !== url ||
+    existing?.manifest?.name !== renewalManifest().name
+  );
 }
 
 /**
@@ -94,22 +118,21 @@ export async function ensureRenewalAddon(authKey, email) {
   const url = renewalAddonUrl(email);
   const collection = await getAddonCollection(authKey);
   const existing = collection.addons.find(isRenewalAddon);
+  const rest = collection.addons.filter((addon) => !isRenewalAddon(addon));
 
-  // O Stremio mostra as fontes na ordem dos addons da conta. O aviso de
-  // renovacao precisa ser o primeiro, senao some no fim da lista.
   if (!renewalNeedsUpdate(collection.addons, email)) {
     return { added: false, skipped: false };
   }
 
-  const addons = [
-    {
-      transportUrl: url,
-      transportName: 'http',
-      manifest: renewalManifest(),
-      flags: { official: false, protected: false }
-    },
-    ...collection.addons.filter((addon) => !isRenewalAddon(addon))
-  ];
+  // O Stremio lista as fontes na ordem dos addons da conta. O aviso so vai
+  // para o topo quando o plano esta para vencer; senao fica no fim.
+  const aviso = {
+    transportUrl: url,
+    transportName: 'http',
+    manifest: renewalManifest(),
+    flags: { official: false, protected: false }
+  };
+  const addons = renewalShouldLead(email) ? [aviso, ...rest] : [...rest, aviso];
   await setAddonCollection(authKey, addons);
   return { added: true, skipped: false, replaced: Boolean(existing) };
 }
