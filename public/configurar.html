@@ -163,21 +163,21 @@
               <div id="preview-root" class="preview-list"></div>
 
               <div id="pay-box" class="order-box hidden">
-                <strong id="pay-title">Pagamento</strong>
-                <p id="pay-copy">Finalize o pagamento para liberar a instalação.</p>
+                <div id="pay-methods"></div>
                 <div id="pix-area" class="hidden">
-                  <div class="pix-box">
-                    <span class="pix-key" id="pix-order"></span>
-                    <button id="copy-order" class="btn btn-small btn-ghost" type="button">Copiar pedido</button>
+                  <div class="pix-qr-wrap">
+                    <img id="pix-image" class="pix-qr" alt="QR Code do Pix" width="220" height="220">
                   </div>
                   <div class="pix-box">
-                    <span class="pix-key" id="pix-key"></span>
+                    <span class="pix-key" id="pix-code"></span>
                     <button id="copy-pix" class="btn btn-small btn-ghost" type="button">Copiar</button>
                   </div>
-                  <p class="hint">Depois de pagar, a confirmação pode levar alguns minutos. Esta página atualiza sozinha.</p>
+                  <p class="hint" id="pix-hint"></p>
+                  <button id="pix-back" class="btn btn-ghost btn-small" type="button">
+                    Escolher outra forma de pagamento
+                  </button>
                 </div>
                 <div class="form-actions">
-                  <button id="pay-button" class="btn btn-primary" type="button">Pagar e liberar instalação</button>
                   <span id="pay-status" class="order-status hidden">Aguardando pagamento</span>
                 </div>
               </div>

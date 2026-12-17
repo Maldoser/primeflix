@@ -28,9 +28,14 @@ import { probeAddons, installAddons } from './installer.js';
 import {
   paymentMode,
   createCheckout,
+  createPixForOrder,
+  createCardForOrder,
   isOrderPaid,
   consumeOrder,
   syncMercadoPagoPayment,
+  syncAuthorizedPayment,
+  syncPreapproval,
+  cancelSubscriptionForEmail,
   verifyMercadoPagoSignature,
   orderSummary
 } from './payments.js';
@@ -422,6 +427,74 @@ function handleOrderStatus(res, orderId) {
   return sendJson(res, 200, { order });
 }
 
+/** Gera o Pix (QR + copia e cola) de um pedido. */
+async function handleCreatePix(req, res, orderId, body) {
+  const ip = clientIp(req);
+  if (!allowRequest(`pix:${ip}`, 20, 10 * 60 * 1000)) {
+    return sendJson(res, 429, { error: 'Muitos Pix seguidos. Aguarde um pouco.' });
+  }
+
+  const cpf = String(body?.cpf || '').replace(/\D/g, '');
+  try {
+    const resultado = await createPixForOrder(orderId, {
+      cpf: cpf.length === 11 ? cpf : null
+    });
+    return sendJson(res, 200, { order: orderSummary(orderId), ...resultado });
+  } catch (error) {
+    const status =
+      error.code === 'order_not_found' ? 404 :
+      error.code === 'order_paid' ? 409 :
+      error.code === 'email_required' ? 400 : 502;
+    return sendJson(res, status, { error: error.message, code: error.code || 'pix_failed' });
+  }
+}
+
+/** Cria a assinatura no cartão e devolve o link do Mercado Pago. */
+async function handleCreateCard(req, res, orderId) {
+  try {
+    const resultado = await createCardForOrder(orderId);
+    return sendJson(res, 200, { order: orderSummary(orderId), ...resultado });
+  } catch (error) {
+    const status =
+      error.code === 'order_not_found' ? 404 :
+      error.code === 'order_paid' ? 409 :
+      error.code === 'email_required' ? 400 : 502;
+    return sendJson(res, status, { error: error.message, code: error.code || 'card_failed' });
+  }
+}
+
+/** Cobrança recorrente aprovada: vira um pedido pago e estende a assinatura. */
+async function handleRecurringCharge(authorizedId) {
+  const info = await syncAuthorizedPayment(authorizedId);
+  if (info.status !== 'approved') return null;
+
+  const orderId = `mp-${authorizedId}`;
+  if (!store.getOrder(orderId)) {
+    store.createOrder({
+      id: orderId,
+      planId: info.planId,
+      amountCents: info.amountCents || 0,
+      status: 'pending',
+      provider: 'mercadopago',
+      email: info.email
+    });
+    store.markOrderPaid(orderId, info.paymentId || authorizedId);
+  }
+
+  const subscription = await recordOrderSubscription(store.getOrder(orderId));
+  if (subscription) {
+    if (info.email && info.preapprovalId) {
+      store.setSubscriptionPreapproval(info.email, {
+        preapprovalId: info.preapprovalId,
+        status: 'authorized',
+        autoRenew: true
+      });
+    }
+    await reactivateSubscription(subscription);
+  }
+  return subscription;
+}
+
 async function handleRegister(req, res, body) {
   const ip = clientIp(req);
   if (!allowRequest(`register:${ip}`, 8, 10 * 60 * 1000)) {
@@ -776,18 +849,49 @@ async function handleWebhook(req, res) {
   const body = await readJson(req, 64_000).catch(() => null);
   if (!body) return sendJson(res, 200, { ok: true });
 
-  const paymentId = body?.data?.id ?? null;
-  if (!paymentId) return sendJson(res, 200, { ok: true });
+  const tipo = String(body?.type || body?.topic || '');
+  const dataId = body?.data?.id ?? body?.id ?? null;
+  if (!dataId) return sendJson(res, 200, { ok: true });
 
-  if (!verifyMercadoPagoSignature(req, String(paymentId))) {
+  if (!verifyMercadoPagoSignature(req, String(dataId))) {
     return sendJson(res, 401, { error: 'assinatura invalida' });
   }
 
   try {
-    await syncMercadoPagoPayment(String(paymentId));
+    if (tipo === 'payment') {
+      const info = await syncMercadoPagoPayment(String(dataId));
+      if (info.status === 'paid' && info.orderId) {
+        const pedido = store.getOrder(info.orderId);
+        if (pedido) {
+          const subscription = await recordOrderSubscription(pedido);
+          if (subscription) {
+            if (info.preapprovalId) {
+              store.setSubscriptionPreapproval(pedido.email, {
+                preapprovalId: info.preapprovalId,
+                status: 'authorized',
+                autoRenew: true
+              });
+            }
+            await reactivateSubscription(subscription);
+          }
+        }
+      }
+    } else if (tipo === 'subscription_authorized_payment') {
+      await handleRecurringCharge(String(dataId));
+    } else if (tipo === 'subscription_preapproval') {
+      const info = await syncPreapproval(String(dataId));
+      if (info.email) {
+        store.setSubscriptionPreapproval(info.email, {
+          preapprovalId: info.preapprovalId,
+          status: info.status,
+          autoRenew: info.status === 'authorized'
+        });
+      }
+    }
   } catch (error) {
-    console.error('[webhook]', error?.message || error);
+    console.error('[webhook]', tipo || 'evento', error?.message || error);
   }
+
   return sendJson(res, 200, { ok: true });
 }
 
@@ -1057,7 +1161,8 @@ function handleRenewalInfo(req, res, token) {
   return sendJson(res, 200, {
     account: renewalAccount(email),
     plans: renewalPlans(),
-    paymentMode: paymentMode()
+    paymentMode: paymentMode(),
+    paymentMethods: paymentMode() === 'mercadopago' ? ['pix', 'card'] : []
   });
 }
 
@@ -1349,6 +1454,7 @@ const server = http.createServer(async (req, res) => {
       const review = paymentMode() === 'off' && url.searchParams.get('revisar') === '1';
       return sendJson(res, 200, {
         paymentMode: paymentMode(),
+        paymentMethods: paymentMode() === 'mercadopago' ? ['pix', 'card'] : [],
         plan: { id: plan.id, name: plan.name, price: plan.priceCents },
         review,
         preferences: preferenceSchema(),
@@ -1362,6 +1468,19 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 429, { error: 'Muitos pedidos. Aguarde um pouco.' });
       }
       return await handleCreateOrder(req, res, await readJson(req));
+    }
+
+    if (pathname.startsWith('/api/orders/') && req.method === 'POST') {
+      const resto = pathname.slice('/api/orders/'.length);
+      if (resto.endsWith('/pix')) {
+        const id = decodeURIComponent(resto.slice(0, -'/pix'.length));
+        return await handleCreatePix(req, res, id, await readJson(req).catch(() => null));
+      }
+      if (resto.endsWith('/card')) {
+        const id = decodeURIComponent(resto.slice(0, -'/card'.length));
+        return await handleCreateCard(req, res, id);
+      }
+      return sendJson(res, 404, { error: 'Não encontrado.' });
     }
 
     if (pathname.startsWith('/api/orders/') && req.method === 'GET') {

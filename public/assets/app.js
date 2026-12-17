@@ -1,5 +1,7 @@
 /* Prime Flix - front-end sem framework */
 
+import { initCheckout } from './checkout.js';
+
 const money = (cents) =>
   (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -131,15 +133,7 @@ function initWizard() {
   const disconnectBtn = document.querySelector('#disconnect-btn');
 
   const payBox = document.querySelector('#pay-box');
-  const payTitle = document.querySelector('#pay-title');
-  const payCopy = document.querySelector('#pay-copy');
-  const payButton = document.querySelector('#pay-button');
   const payStatus = document.querySelector('#pay-status');
-  const pixArea = document.querySelector('#pix-area');
-  const pixKey = document.querySelector('#pix-key');
-  const pixOrder = document.querySelector('#pix-order');
-  const copyPix = document.querySelector('#copy-pix');
-  const copyOrder = document.querySelector('#copy-order');
 
   const tabCreate = document.querySelector('#tab-create');
   const tabLogin = document.querySelector('#tab-login');
@@ -189,6 +183,7 @@ function initWizard() {
     review: false,
     trial: null,
     trialAccess: null,
+    checkoutUi: null,
     pollTimer: null
   };
 
@@ -327,42 +322,16 @@ function initWizard() {
       clearInterval(state.pollTimer);
       state.pollTimer = null;
     }
+    state.checkoutUi?.parar();
   }
 
   function setPaidUi(paid) {
     state.orderPaid = paid;
-    if (paid) {
-      payStatus.textContent = 'Pagamento confirmado';
-      payStatus.classList.remove('hidden');
-      payButton.classList.add('hidden');
-      pixArea.classList.add('hidden');
-      payTitle.textContent = 'Pagamento confirmado';
-      payCopy.textContent = 'Tudo certo. Agora aplique as preferências.';
-    } else {
-      payStatus.classList.add('hidden');
-      payButton.classList.remove('hidden');
-      payButton.disabled = false;
-      payButton.textContent = 'Pagar e liberar instalação';
-      pixArea.classList.add('hidden');
-      payTitle.textContent = 'Pagamento';
-      payCopy.textContent = 'Finalize o pagamento para liberar a instalação.';
-    }
-  }
-
-  function showPix(checkout) {
-    payTitle.textContent = 'Pague o Pix para liberar';
-    payCopy.textContent = 'Use a chave abaixo. A instalação é liberada depois da confirmação.';
-    payStatus.textContent = 'Aguardando pagamento';
+    if (!paid) return;
+    payStatus.textContent = 'Pagamento confirmado';
     payStatus.classList.remove('hidden');
-    payButton.classList.add('hidden');
-    if (checkout?.pix?.key) {
-      pixKey.textContent = checkout.pix.key;
-      pixOrder.textContent = checkout.id || state.orderId || '';
-      pixArea.classList.remove('hidden');
-    }
-    installBtn.disabled = true;
-    installBtn.textContent = 'Aguardando pagamento';
-    startPolling();
+    installBtn.disabled = false;
+    installBtn.textContent = 'Instalar agora';
   }
 
   function renderUsedOrder(order = {}) {
@@ -394,74 +363,56 @@ function initWizard() {
     sessionStorage.removeItem('stremioPrefs');
   }
 
-  async function checkOrder() {
-    if (!state.orderId) return false;
-    try {
-      const data = await api(`/api/orders/${encodeURIComponent(state.orderId)}`);
-      state.orderStatus = data.order.status;
-      if (data.order.status === 'paid') {
-        stopPolling();
+  async function criarPedido() {
+    const data = await api('/api/orders', {
+      method: 'POST',
+      body: { planId: state.plan.id }
+    });
+    const checkout = data.checkout;
+    state.orderId = checkout.id;
+    state.checkout = checkout;
+    state.orderPaid = checkout.status === 'paid';
+    state.orderStatus = checkout.status;
+    sessionStorage.setItem('stremioOrder', JSON.stringify({ planId: state.plan.id, checkout }));
+    sessionStorage.setItem('stremioPrefs', JSON.stringify({ planId: state.plan.id, prefs: state.prefs }));
+
+    const url = new URL(location.href);
+    url.searchParams.set('plano', state.plan.id);
+    url.searchParams.set('pedido', checkout.id);
+    history.replaceState({}, '', url);
+    return checkout.id;
+  }
+
+  function setupCheckout() {
+    state.checkoutUi = initCheckout({
+      box: payBox,
+      mode: state.paymentMode,
+      plan: state.plan,
+      manualPix: state.checkout?.pix || null,
+      createOrder: criarPedido,
+      statusUrl: (id) => `/api/orders/${encodeURIComponent(id)}`,
+      onPaid: () => {
+        state.orderPaid = true;
+        state.orderStatus = 'paid';
         setPaidUi(true);
-        refreshGate();
-        return true;
-      }
-      if (data.order.status === 'used') {
-        renderUsedOrder(data.order);
-        return false;
-      }
-      payStatus.textContent = 'Aguardando confirmação do Pix';
-      payStatus.classList.remove('hidden');
-      return false;
-    } catch {
-      showAlert('Não encontramos esse pedido. Gere o pagamento de novo.');
-      return false;
-    }
+      },
+      onPending: (pedido) => {
+        state.orderStatus = pedido.status;
+      },
+      alert: (message) => showAlert(message)
+    });
   }
 
-  function startPolling() {
-    stopPolling();
-    state.pollTimer = setInterval(async () => {
-      const paid = await checkOrder();
-      if (paid) stopPolling();
-    }, 8000);
-  }
-
-  async function createPayment() {
-    clearAlert();
-    payButton.disabled = true;
-    payButton.textContent = 'Gerando...';
-    try {
-      const data = await api('/api/orders', {
-        method: 'POST',
-        body: { planId: state.plan.id }
-      });
-      const checkout = data.checkout;
-      state.orderId = checkout.id;
-      state.checkout = checkout;
-      state.orderPaid = false;
-      state.orderStatus = checkout.status;
-      sessionStorage.setItem('stremioOrder', JSON.stringify({ planId: state.plan.id, checkout }));
-      sessionStorage.setItem('stremioPrefs', JSON.stringify({ planId: state.plan.id, prefs: state.prefs }));
-
-      const url = new URL(location.href);
-      url.searchParams.set('plano', state.plan.id);
-      url.searchParams.set('pedido', checkout.id);
-      history.replaceState({}, '', url);
-
-      if (checkout.mode === 'mercadopago' && checkout.initPoint) {
-        location.href = checkout.initPoint;
-        return;
-      }
-
-      showPix(checkout);
-    } catch (error) {
-      showAlert(error.message);
-      payButton.disabled = false;
-      payButton.textContent = 'Pagar e liberar instalação';
-    }
+  async function checkOrder() {
+    if (!state.checkoutUi || !state.orderId) return false;
+    const pago = await state.checkoutUi.checar();
+    if (pago) refreshGate();
+    return pago;
   }
 
   async function preparePayment() {
+    if (!state.checkoutUi) setupCheckout();
+
     if (state.paymentMode === 'off' || state.trial?.active) {
       payBox.classList.add('hidden');
       installBtn.disabled = false;
@@ -469,22 +420,30 @@ function initWizard() {
       return;
     }
 
-    payBox.classList.remove('hidden');
+    installBtn.disabled = true;
+    installBtn.textContent = 'Aguardando pagamento';
+
+    const cartao = new URLSearchParams(location.search).get('cartao') === '1';
 
     if (state.orderId) {
-      const paid = await checkOrder();
-      if (paid) return;
-      if (state.orderStatus === 'used') return;
-    }
-
-    if (state.checkout?.pix?.key) {
-      showPix(state.checkout);
+      await state.checkoutUi.retomar(state.orderId, { aguardandoCartao: cartao });
       return;
     }
 
-    setPaidUi(false);
-    installBtn.disabled = true;
-    installBtn.textContent = 'Aguardando pagamento';
+    if (state.paymentMode === 'manual' && !state.checkout?.pix?.key) {
+      try {
+        await criarPedido();
+      } catch (error) {
+        showAlert(error.message);
+      }
+    }
+
+    state.checkoutUi.setContext({
+      plan: state.plan,
+      manualPix: state.checkout?.pix || null,
+      mode: state.paymentMode
+    });
+    state.checkoutUi.abrir();
   }
 
   function refreshGate() {
@@ -513,36 +472,6 @@ function initWizard() {
       installBtn.textContent = state.orderStatus === 'used' ? 'Pedido já utilizado' : 'Aguardando pagamento';
     }
   }
-
-  payButton.addEventListener('click', createPayment);
-
-  copyPix.addEventListener('click', async () => {
-    const text = pixKey.textContent || '';
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      copyPix.textContent = 'Copiado';
-      setTimeout(() => {
-        copyPix.textContent = 'Copiar';
-      }, 1600);
-    } catch {
-      showAlert('Não foi possível copiar. Selecione a chave manualmente.');
-    }
-  });
-
-  copyOrder.addEventListener('click', async () => {
-    const text = pixOrder.textContent || '';
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      copyOrder.textContent = 'Copiado';
-      setTimeout(() => {
-        copyOrder.textContent = 'Copiar pedido';
-      }, 1600);
-    } catch {
-      showAlert('Não foi possível copiar. Selecione o código manualmente.');
-    }
-  });
 
   /* ---- account forms ---- */
 

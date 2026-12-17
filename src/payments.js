@@ -1,6 +1,15 @@
 import crypto from 'node:crypto';
 import { config } from './config.js';
-import { formatMoney } from './plans.js';
+import { formatMoney, findPlan, findLegacyPlan } from './plans.js';
+import {
+  createPixCharge,
+  createCardSubscription,
+  cancelPreapproval,
+  getPayment,
+  getPreapproval,
+  getAuthorizedPayment,
+  mercadoPagoReady
+} from './mp.js';
 import * as store from './db.js';
 
 export function paymentMode() {
@@ -50,8 +59,8 @@ export async function createCheckout(plan, email = null) {
   }
 
   if (config.paymentMode === 'mercadopago') {
-    if (!config.mpAccessToken) {
-      throw new Error('Mercado Pago sem MP_ACCESS_TOKEN configurado.');
+    if (!mercadoPagoReady()) {
+      throw new Error('Pagamento online ainda não está configurado.');
     }
 
     store.createOrder({
@@ -63,54 +72,97 @@ export async function createCheckout(plan, email = null) {
       email
     });
 
-    const body = {
-      items: [
-        {
-          id: plan.id,
-          title: `Prime Flix - ${plan.name}`,
-          description: plan.tagline,
-          quantity: 1,
-          currency_id: 'BRL',
-          unit_price: plan.priceCents / 100
-        }
-      ],
-      external_reference: id,
-      statement_descriptor: 'STREMIO FACIL',
-      back_urls: {
-        success: `${config.publicUrl}/configurar?plano=${plan.id}&pedido=${id}`,
-        pending: `${config.publicUrl}/configurar?plano=${plan.id}&pedido=${id}`,
-        failure: `${config.publicUrl}/configurar?plano=${plan.id}&pedido=${id}`
-      },
-      auto_return: 'approved',
-      notification_url: `${config.publicUrl}/api/webhooks/mercadopago`
-    };
-
-    const response = await fetch('https://api.mercadopago.com/checkout/preferences', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        authorization: `Bearer ${config.mpAccessToken}`
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(20000)
-    });
-
-    const data = await response.json().catch(() => null);
-    if (!response.ok || !data?.init_point) {
-      const message = data?.message || 'O Mercado Pago recusou o checkout.';
-      throw new Error(message);
-    }
-
     return {
       id,
       status: 'pending',
       mode: 'mercadopago',
-      initPoint: data.init_point,
-      sandboxInitPoint: data.sandbox_init_point ?? null
+      methods: ['pix', 'card'],
+      amountCents: plan.priceCents,
+      amount: formatMoney(plan.priceCents),
+      email: email || null
     };
   }
 
   throw new Error('Modo de pagamento inválido.');
+}
+
+function planOf(order) {
+  return findPlan(order.plan_id) || findLegacyPlan(order.plan_id);
+}
+
+function pendingOrder(orderId) {
+  const order = store.getOrder(orderId);
+  if (!order) {
+    const error = new Error('Pedido não encontrado.');
+    error.code = 'order_not_found';
+    throw error;
+  }
+  if (order.status === 'paid' || order.status === 'used') {
+    const error = new Error('Este pedido já está pago.');
+    error.code = 'order_paid';
+    throw error;
+  }
+  if (!order.email) {
+    const error = new Error('Crie a conta antes de pagar: o e-mail é o que libera o acesso.');
+    error.code = 'email_required';
+    throw error;
+  }
+  return order;
+}
+
+/** Gera (ou reaproveita) o Pix de um pedido. */
+export async function createPixForOrder(orderId, { cpf = null } = {}) {
+  const order = pendingOrder(orderId);
+  const plan = planOf(order);
+  if (!plan) throw new Error('Plano não encontrado.');
+
+  // Pix ja gerado e ainda valido: devolve o mesmo, para nao criar dois.
+  if (order.pix_code && order.pix_expires_at && order.pix_expires_at > Date.now() + 30_000) {
+    return {
+      orderId: order.id,
+      reused: true,
+      pix: {
+        code: order.pix_code,
+        image: order.pix_image,
+        expiresAt: order.pix_expires_at,
+        status: 'pending'
+      }
+    };
+  }
+
+  const pix = await createPixCharge({ order, plan, email: order.email, cpf });
+  store.setOrderMethod(order.id, 'pix');
+  store.setOrderPix(order.id, {
+    code: pix.code,
+    image: pix.image,
+    expiresAt: pix.expiresAt,
+    providerRef: pix.paymentId
+  });
+
+  return { orderId: order.id, reused: false, pix };
+}
+
+/** Cria a assinatura no cartao e devolve o link do checkout. */
+export async function createCardForOrder(orderId) {
+  const order = pendingOrder(orderId);
+  const plan = planOf(order);
+  if (!plan) throw new Error('Plano não encontrado.');
+
+  const assinatura = await createCardSubscription({ order, plan, email: order.email });
+  if (!assinatura.initPoint) {
+    throw new Error('O Mercado Pago não devolveu o link do cartão.');
+  }
+
+  store.setOrderMethod(order.id, 'card');
+  if (assinatura.preapprovalId) {
+    store.setProviderRef(order.id, assinatura.preapprovalId);
+  }
+
+  return {
+    orderId: order.id,
+    preapprovalId: assinatura.preapprovalId,
+    initPoint: assinatura.initPoint
+  };
 }
 
 /** O pedido libera a criação da conta? */
@@ -127,26 +179,95 @@ export function consumeOrder(orderId) {
   store.markOrderUsed(orderId);
 }
 
-/** Consulta o pagamento no Mercado Pago e marca o pedido como pago. */
+/** Confirma um pagamento avulso (Pix) ou a primeira cobrança de uma assinatura. */
 export async function syncMercadoPagoPayment(paymentId) {
-  if (!config.mpAccessToken) throw new Error('Mercado Pago sem token.');
+  const payment = await getPayment(paymentId);
+  const orderId = payment?.external_reference ? String(payment.external_reference) : null;
+  const status = payment?.status || 'unknown';
 
-  const response = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
-    headers: { authorization: `Bearer ${config.mpAccessToken}` },
-    signal: AbortSignal.timeout(20000)
+  if (!orderId) return { orderId: null, status };
+
+  if (status === 'approved') {
+    if (store.getOrder(orderId)) {
+      store.markOrderPaid(orderId, String(payment.id));
+    }
+    return {
+      orderId,
+      status: 'paid',
+      preapprovalId: payment?.preapproval_id ? String(payment.preapproval_id) : null
+    };
+  }
+
+  return { orderId, status };
+}
+
+/**
+ * Uma cobranca da assinatura (a primeira ou as seguintes).
+ * Nao grava nada: o servidor decide o que fazer com o resultado.
+ */
+export async function syncAuthorizedPayment(authorizedId) {
+  const autorizado = await getAuthorizedPayment(authorizedId);
+  const preapprovalId = autorizado?.preapproval_id ? String(autorizado.preapproval_id) : null;
+
+  let email = null;
+  let planId = null;
+  let firstOrderId = null;
+
+  if (preapprovalId) {
+    try {
+      const pre = await getPreapproval(preapprovalId);
+      email = pre?.payer_email ? String(pre.payer_email).toLowerCase() : null;
+      firstOrderId = pre?.external_reference ? String(pre.external_reference) : null;
+      const firstOrder = firstOrderId ? store.getOrder(firstOrderId) : null;
+      planId = firstOrder?.plan_id || null;
+      if (!email && firstOrder?.email) email = firstOrder.email;
+    } catch (error) {
+      console.error('[mp] preapproval', preapprovalId, error?.message || error);
+    }
+  }
+
+  if (!planId && email) {
+    planId = store.getSubscriptionByEmail(email)?.plan_id || null;
+  }
+  if (!planId) planId = 'mensal';
+
+  const valor = autorizado?.transaction_amount ?? autorizado?.payment?.transaction_amount ?? null;
+  const amountCents = valor != null ? Math.round(Number(valor) * 100) : null;
+
+  return {
+    authorizedId: String(authorizedId),
+    status: autorizado?.status || 'unknown',
+    preapprovalId,
+    email,
+    planId,
+    amountCents,
+    paymentId: autorizado?.payment?.id ? String(autorizado.payment.id) : null
+  };
+}
+
+/** Estado atual da assinatura no Mercado Pago (authorized, paused, cancelled...). */
+export async function syncPreapproval(preapprovalId) {
+  const pre = await getPreapproval(preapprovalId);
+  return {
+    preapprovalId: String(preapprovalId),
+    status: pre?.status || 'unknown',
+    email: pre?.payer_email ? String(pre.payer_email).toLowerCase() : null,
+    orderId: pre?.external_reference ? String(pre.external_reference) : null
+  };
+}
+
+/** Cancela a cobranca recorrente de um assinante. */
+export async function cancelSubscriptionForEmail(email) {
+  const assinatura = store.getSubscriptionByEmail(email);
+  if (!assinatura?.mp_preapproval_id) return { canceled: false };
+
+  await cancelPreapproval(assinatura.mp_preapproval_id);
+  store.setSubscriptionPreapproval(email, {
+    preapprovalId: assinatura.mp_preapproval_id,
+    status: 'cancelled',
+    autoRenew: false
   });
-  const payment = await response.json().catch(() => null);
-
-  if (!response.ok || !payment) {
-    throw new Error('Não foi possível consultar o pagamento.');
-  }
-
-  if (payment.status === 'approved' && payment.external_reference) {
-    store.markOrderPaid(payment.external_reference, String(payment.id));
-    return { orderId: payment.external_reference, status: 'paid' };
-  }
-
-  return { orderId: payment.external_reference ?? null, status: payment.status ?? 'unknown' };
+  return { canceled: true };
 }
 
 /** Valida a assinatura do webhook (quando MP_WEBHOOK_SECRET está configurado). */
@@ -186,6 +307,8 @@ export function orderSummary(orderId) {
     status: order.status,
     email: order.email || null,
     amountCents: order.amount_cents,
-    amount: formatMoney(order.amount_cents)
+    amount: formatMoney(order.amount_cents),
+    method: order.method || null,
+    pixExpiresAt: order.pix_expires_at || null
   };
 }

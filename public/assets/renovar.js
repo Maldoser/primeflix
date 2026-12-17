@@ -1,10 +1,13 @@
+import { initCheckout } from './checkout.js';
+
 const state = {
   token: '',
   account: null,
   plans: [],
   selectedPlanId: null,
   orderId: null,
-  pollTimer: null,
+  checkout: null,
+  checkoutUi: null,
   paymentMode: 'manual'
 };
 
@@ -25,13 +28,6 @@ const els = {
   submit: document.querySelector('#renew-submit'),
   note: document.querySelector('#renew-note'),
   payment: document.querySelector('#renew-payment'),
-  pixNote: document.querySelector('#pix-note'),
-  pixKey: document.querySelector('#pix-key'),
-  pixName: document.querySelector('#pix-name'),
-  pixAmount: document.querySelector('#pix-amount'),
-  pixOrder: document.querySelector('#pix-order'),
-  pixCopy: document.querySelector('#pix-copy'),
-  poll: document.querySelector('#renew-poll'),
   success: document.querySelector('#renew-success'),
   newExpiry: document.querySelector('#renew-new-expiry')
 };
@@ -118,8 +114,8 @@ function selectedPlan() {
 function updateSubmitLabel() {
   const plan = selectedPlan();
   els.submit.textContent = plan
-    ? `Gerar Pix de ${plan.price}`
-    : 'Gerar Pix';
+    ? `Continuar e pagar ${plan.price}${plan.periodSuffix || ''}`
+    : 'Continuar';
 }
 
 function renderAccount(account) {
@@ -208,92 +204,92 @@ async function loadInfo() {
   renderAccount(data.account);
 }
 
-async function createOrder() {
+async function criarPedido() {
   const plan = selectedPlan();
-  if (!plan) return;
-  clearAlert();
-  els.submit.disabled = true;
-  els.submit.textContent = 'Gerando Pix...';
+  if (!plan) throw new Error('Escolha um plano para continuar.');
 
-  try {
-    const response = await fetch(
-      `/api/renovar/${encodeURIComponent(state.token)}/order`,
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ planId: plan.id })
-      }
-    );
-    const data = await response.json().catch(() => null);
-    if (!response.ok) {
-      throw new Error(data?.error || 'Não foi possível gerar o Pix.');
+  const response = await fetch(
+    `/api/renovar/${encodeURIComponent(state.token)}/order`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ planId: plan.id })
     }
+  );
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(data?.error || 'Não foi possível gerar o pagamento.');
+  }
 
-    const checkout = data.checkout || {};
-    if (checkout.mode === 'off') {
+  const checkout = data.checkout || {};
+  state.orderId = checkout.id || null;
+  state.checkout = checkout;
+  return checkout.id;
+}
+
+function setupCheckout() {
+  state.checkoutUi = initCheckout({
+    box: els.payment,
+    mode: state.paymentMode,
+    plan: selectedPlan(),
+    manualPix: state.checkout?.pix || null,
+    createOrder: criarPedido,
+    statusUrl: (id) =>
+      `/api/renovar/${encodeURIComponent(state.token)}/order/${encodeURIComponent(id)}`,
+    onPaid: async () => {
+      try {
+        await loadInfo();
+      } catch {
+        /* segue com o que já está na tela */
+      }
+      showSuccess();
+    },
+    alert: (message) => showAlert(message)
+  });
+}
+
+async function iniciarPagamento() {
+  const plan = selectedPlan();
+  if (!plan) {
+    showAlert('Escolha um plano para continuar.');
+    return;
+  }
+  clearAlert();
+
+  if (!state.checkoutUi) setupCheckout();
+  state.checkoutUi.setContext({
+    plan,
+    manualPix: state.checkout?.pix || null,
+    mode: state.paymentMode
+  });
+
+  if (state.paymentMode === 'off') {
+    try {
+      await criarPedido();
       await loadInfo();
       showSuccess();
-      return;
+    } catch (error) {
+      showAlert(error.message);
     }
-    if (checkout.mode === 'mercadopago' && checkout.initPoint) {
-      window.location.href = checkout.initPoint;
-      return;
-    }
-
-    state.orderId = checkout.id;
-    els.pixNote.textContent = checkout.note || 'Pague o Pix para renovar.';
-    els.pixKey.textContent = checkout.pix?.key || '—';
-    els.pixName.textContent = checkout.pix?.name || '—';
-    els.pixAmount.textContent = checkout.pix?.amount || money(plan.priceCents);
-    els.pixOrder.textContent = checkout.id;
-    els.payment.classList.remove('hidden');
-    els.note.classList.add('hidden');
-    els.plans.classList.add('hidden');
-    els.submit.disabled = true;
-    els.submit.classList.add('hidden');
-    startPolling();
-  } catch (error) {
-    showAlert(error.message || 'Falhou ao gerar o Pix.');
-    els.submit.disabled = false;
-    updateSubmitLabel();
+    return;
   }
-}
 
-function stopPolling() {
-  if (state.pollTimer) {
-    clearInterval(state.pollTimer);
-    state.pollTimer = null;
-  }
-}
+  els.plans.classList.add('hidden');
+  els.note.classList.add('hidden');
+  els.submit.classList.add('hidden');
+  els.payment.classList.remove('hidden');
 
-function startPolling() {
-  stopPolling();
-  const check = async () => {
-    if (!state.orderId) return;
+  if (state.paymentMode === 'manual') {
     try {
-      const response = await fetch(
-        `/api/renovar/${encodeURIComponent(state.token)}/order/${encodeURIComponent(state.orderId)}`
-      );
-      const data = await response.json().catch(() => null);
-      if (!response.ok) return;
-
-      if (data.order?.status === 'paid' || data.order?.status === 'used') {
-        stopPolling();
-        if (data.account?.expiresAt) {
-          state.account = data.account;
-        }
-        showSuccess();
-        return;
-      }
-      if (data.order?.status === 'pending') {
-        els.poll.textContent = 'Aguardando a confirmação do pagamento...';
-      }
-    } catch {
-      /* tenta de novo na proxima rodada */
+      await criarPedido();
+    } catch (error) {
+      showAlert(error.message);
+      return;
     }
-  };
-  check();
-  state.pollTimer = setInterval(check, 5000);
+    state.checkoutUi.setContext({ manualPix: state.checkout?.pix || null });
+  }
+
+  state.checkoutUi.abrir();
 }
 
 function showSuccess() {
@@ -310,20 +306,6 @@ function showSuccess() {
   els.success.classList.remove('hidden');
   els.newExpiry.textContent = formatDate(state.account?.expiresAt);
   clearAlert();
-}
-
-async function copyPix() {
-  const key = els.pixKey.textContent.trim();
-  if (!key || key === '—') return;
-  try {
-    await navigator.clipboard.writeText(key);
-    els.pixCopy.textContent = 'Copiado';
-    setTimeout(() => {
-      els.pixCopy.textContent = 'Copiar chave Pix';
-    }, 1800);
-  } catch {
-    showAlert('Não foi possível copiar. Selecione a chave na tela.', true);
-  }
 }
 
 async function start() {
@@ -344,7 +326,6 @@ async function start() {
   }
 }
 
-els.submit?.addEventListener('click', createOrder);
-els.pixCopy?.addEventListener('click', copyPix);
+els.submit?.addEventListener('click', iniciarPagamento);
 
 start();

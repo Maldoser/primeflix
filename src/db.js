@@ -102,6 +102,17 @@ ensureColumn('addon_health', 'version_changed_at', 'INTEGER');
 ensureColumn('addon_health', 'previous_version', 'TEXT');
 ensureColumn('addon_health', 'addon_name', 'TEXT');
 
+/* pagamento: metodo escolhido e o Pix gerado na hora */
+ensureColumn('orders', 'method', 'TEXT');
+ensureColumn('orders', 'pix_code', 'TEXT');
+ensureColumn('orders', 'pix_image', 'TEXT');
+ensureColumn('orders', 'pix_expires_at', 'INTEGER');
+
+/* assinatura no cartao: o Mercado Pago cobra sozinho a cada ciclo */
+ensureColumn('subscriptions', 'mp_preapproval_id', 'TEXT');
+ensureColumn('subscriptions', 'auto_renew', 'INTEGER NOT NULL DEFAULT 0');
+ensureColumn('subscriptions', 'mp_status', 'TEXT');
+
 const stmts = {
   insertOrder: db.prepare(
     'INSERT INTO orders (id, plan_id, amount_cents, status, provider, email, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
@@ -120,6 +131,10 @@ const stmts = {
   ),
   setProviderRef: db.prepare('UPDATE orders SET provider_ref = ? WHERE id = ?'),
   setOrderEmail: db.prepare('UPDATE orders SET email = ? WHERE id = ?'),
+  setOrderMethod: db.prepare('UPDATE orders SET method = ? WHERE id = ?'),
+  setOrderPix: db.prepare(
+    'UPDATE orders SET pix_code = ?, pix_image = ?, pix_expires_at = ?, provider_ref = COALESCE(?, provider_ref) WHERE id = ?'
+  ),
   insertInstall: db.prepare(
     'INSERT INTO installs (plan_id, added, skipped, failed, created_at) VALUES (?, ?, ?, ?, ?)'
   ),
@@ -198,6 +213,9 @@ const stmts = {
   ),
   markSubscriptionError: db.prepare(
     'UPDATE subscriptions SET last_error = ?, updated_at = ? WHERE email_key = ?'
+  ),
+  setSubscriptionPreapproval: db.prepare(
+    'UPDATE subscriptions SET mp_preapproval_id = ?, auto_renew = ?, mp_status = ?, updated_at = ? WHERE email_key = ?'
   )
 };
 
@@ -251,6 +269,31 @@ export function setProviderRef(id, ref) {
 export function setOrderEmail(id, email) {
   stmts.setOrderEmail.run(String(email).trim(), id);
   return getOrder(id);
+}
+
+/** Guarda o metodo escolhido no checkout: 'pix' ou 'card'. */
+export function setOrderMethod(id, method) {
+  stmts.setOrderMethod.run(method, id);
+  return getOrder(id);
+}
+
+/** Guarda o Pix gerado (copia e cola + QR) para o pedido. */
+export function setOrderPix(id, { code = null, image = null, expiresAt = null, providerRef = null } = {}) {
+  stmts.setOrderPix.run(code, image, expiresAt, providerRef, id);
+  return getOrder(id);
+}
+
+/** Liga a assinatura do Mercado Pago ao assinante. */
+export function setSubscriptionPreapproval(email, { preapprovalId = null, status = null, autoRenew = true } = {}) {
+  const key = String(email || '').trim().toLowerCase();
+  stmts.setSubscriptionPreapproval.run(
+    preapprovalId,
+    autoRenew ? 1 : 0,
+    status,
+    Date.now(),
+    key
+  );
+  return getSubscriptionByEmail(key);
 }
 
 export function logInstall({ planId, added, skipped, failed }) {

@@ -104,31 +104,24 @@
           </p>
 
           <div id="renew-payment" class="renew-payment hidden">
-            <h3>Pix gerado</h3>
-            <p class="panel-sub" id="pix-note"></p>
-            <div class="renew-pix">
-              <div>
-                <span>Chave Pix</span>
-                <strong id="pix-key">—</strong>
+            <div id="pay-methods"></div>
+            <div id="pix-area" class="hidden">
+              <div class="pix-qr-wrap">
+                <img id="pix-image" class="pix-qr" alt="QR Code do Pix" width="220" height="220">
               </div>
-              <div>
-                <span>Favorecido</span>
-                <strong id="pix-name">—</strong>
+              <div class="pix-box">
+                <span class="pix-key" id="pix-code"></span>
+                <button id="copy-pix" class="btn btn-small btn-ghost" type="button">Copiar</button>
               </div>
-              <div>
-                <span>Valor</span>
-                <strong id="pix-amount">—</strong>
-              </div>
-              <div>
-                <span>Identificação</span>
-                <strong id="pix-order">—</strong>
-              </div>
+              <p class="hint" id="pix-hint"></p>
+              <button id="pix-back" class="btn btn-ghost btn-small" type="button">
+                Escolher outra forma de pagamento
+              </button>
             </div>
             <div class="form-actions">
-              <button id="pix-copy" class="btn btn-ghost" type="button">Copiar chave Pix</button>
-              <a id="pix-whats" class="btn btn-primary hidden" href="#" target="_blank" rel="noopener noreferrer">Enviar comprovante</a>
+              <span id="pay-status" class="order-status hidden">Aguardando pagamento</span>
             </div>
-            <p class="renew-poll" id="renew-poll">Aguardando a confirmação do pagamento...</p>
+            <a id="pix-whats" class="btn btn-ghost btn-small hidden" href="#" target="_blank" rel="noopener noreferrer">Enviar comprovante</a>
           </div>
 
           <div id="renew-success" class="renew-success hidden">
