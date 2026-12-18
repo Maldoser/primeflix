@@ -412,8 +412,12 @@ export async function reapplyAddonCollection({ dryRun = false, onProgress = null
         accountPreferences(subscription)
       );
       const renewalPending = renewalNeedsUpdate(collection.addons, subscription.email);
+      const hasRenewal = (collection.addons || []).some((a) => {
+        const url = a?.transportUrl || a?.url || '';
+        return (typeof url === 'string' && url.startsWith(`${config.publicUrl}/addon/renovar/`)) || a?.manifest?.id === 'com.primeflix.renovacao';
+      });
 
-      if (!plan.changed && !renewalPending) {
+      if (!plan.changed && !renewalPending && !hasRenewal) {
         report.unchanged.push({
           email: subscription.email,
           addons: plan.addons.length,
@@ -424,7 +428,7 @@ export async function reapplyAddonCollection({ dryRun = false, onProgress = null
 
       if (!dryRun) {
         if (plan.changed) await setAddonCollection(authKey, plan.addons);
-        if (renewalPending) {
+        if (renewalPending || hasRenewal) {
           await ensureRenewalAddon(authKey, subscription.email);
         }
         if (!isTrial) store.markSubscriptionError(subscription.email, null);
