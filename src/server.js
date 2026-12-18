@@ -43,6 +43,7 @@ import {
   createTrialAccount,
   cleanupExpiredTrials,
   deleteTrialNow,
+  suspendTrial,
   publicTrial,
   trialConfig,
   trialPassword,
@@ -86,6 +87,8 @@ import {
   renewalEmailFromToken,
   renewalManifest,
   renewalStreams,
+  renewalCatalog,
+  renewalMetaResponse,
   renewalAccount
 } from './renewal.js';
 import {
@@ -1048,13 +1051,19 @@ function handleRenewalAddon(req, res, pathname) {
   const email = renewalEmailFromToken(token);
   if (!email) return sendAddonJson(res, 404, { error: 'Não encontrado.' });
 
-  if (action === 'manifest.json') {
+    if (action === 'manifest.json') {
     return sendAddonJson(res, 200, renewalManifest());
   }
-  if (/^stream\/[^/]+\/[^/]+\.json$/.test(action)) {
+  if (/^catalog\/movie\/[^/.]+(\.json)?$/.test(action)) {
+    return sendAddonJson(res, 200, renewalCatalog(email));
+  }
+  if (/^meta\/movie\/[^/.]+(\.json)?$/.test(action)) {
+    return sendAddonJson(res, 200, renewalMetaResponse(email));
+  }
+  if (/^stream\/(movie|series)\/[^/.]+(\.json)?$/.test(action)) {
     return sendAddonJson(res, 200, renewalStreams(email));
   }
-  return sendAddonJson(res, 404, { error: 'Não encontrado.' });
+  return sendAddonJson(res, 404, { error: 'Nao encontrado.' });
 }
 
 /** Addon do FrostStream atras do nosso dominio: o cliente nunca ve o token. */
@@ -1377,6 +1386,20 @@ async function handleAdminTrialDemo(req, res, id) {
     demo: state === 'off' ? null : state,
     trial: publicTrial(store.getTrialById(id))
   });
+}
+
+async function handleAdminSuspendTrial(req, res, id) {
+  if (!requireAdmin(req)) return sendJson(res, 401, { error: 'Token invalido.' });
+  const trial = store.getTrialById(id);
+  if (!trial) return sendJson(res, 404, { error: 'Teste nao encontrado.' });
+  if (trial.status === 'converted') {
+    return sendJson(res, 409, { error: 'Este teste ja virou assinatura.' });
+  }
+  if (trial.status === 'deleted') {
+    return sendJson(res, 409, { error: 'Este teste ja foi apagado.' });
+  }
+  const result = await suspendTrial(trial);
+  return sendJson(res, 200, { ok: true, result, trial: publicTrial(store.getTrialById(id)) });
 }
 
 async function handleAdminDeleteTrial(req, res, id) {
@@ -1703,6 +1726,15 @@ const server = http.createServer(async (req, res) => {
     ) {
       const trialId = pathname.slice('/api/admin/trials/'.length, -'/demo'.length);
       return await handleAdminTrialDemo(req, res, trialId);
+    }
+
+    if (
+      pathname.startsWith('/api/admin/trials/') &&
+      pathname.endsWith('/suspend') &&
+      req.method === 'POST'
+    ) {
+      const trialId = pathname.slice('/api/admin/trials/'.length, -'/suspend'.length);
+      return await handleAdminSuspendTrial(req, res, trialId);
     }
 
     if (req.method === 'GET' || req.method === 'HEAD') {

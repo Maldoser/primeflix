@@ -150,7 +150,43 @@ export function attachSubscriptionAccount({ email, authKey, addons = [] }) {
   });
 }
 
-/** Remove da conta os addons que o site instalou. */
+/**
+ * No vencimento a gente tira so o que DA PLAY (Fenix/conteudo, Torrentio/fontes,
+ * TV Frost e +18). Os catalogos (vitrine) ficam: assim a pessoa navega normal,
+ * mas ao abrir nao tem fonte de stream e so aparece o aviso de renovacao.
+ */
+function shouldRemoveOnExpire(url) {
+  const raw = String(url || '');
+  if (!raw) return false;
+  // renovacao nunca sai
+  if (raw.startsWith(`${config.publicUrl}/addon/renovar/`)) return false;
+  let host = '';
+  let pathname = '';
+  try {
+    const parsed = new URL(raw);
+    host = parsed.host;
+    pathname = parsed.pathname || '';
+  } catch {
+    return false;
+  }
+  if (host === 'fenixflix.fenixhub.online') return true; // conteudo (play)
+  if (host === 'torrentio.strem.fun') return true;       // fontes (play)
+  try {
+    if (host === new URL(config.publicUrl).host) {
+      if (pathname.startsWith('/addon/frost/')) return true;  // TV (play)
+      if (pathname.startsWith('/addon/adult/')) return true;
+      if (pathname.startsWith('/addon/adult2/')) return true;
+    }
+  } catch {}
+  return false;
+}
+
+function isRenewalUrl(url) {
+  const raw = String(url || '');
+  return raw.startsWith(`${config.publicUrl}/addon/renovar/`);
+}
+
+/** Remove da conta os addons que dao play. Mantem catalogos + renovacao. */
 export async function removeSubscriptionAddons(subscription) {
   const authKey = subscriptionAuthKey(subscription);
   const urls = new Set(parseAddonUrls(subscription));
@@ -159,9 +195,21 @@ export async function removeSubscriptionAddons(subscription) {
   }
 
   const collection = await getAddonCollection(authKey);
-  const remaining = collection.addons.filter(
-    (addon) => !urls.has(addon?.transportUrl)
-  );
+  const remaining = collection.addons.filter((addon) => {
+    const url = addon?.transportUrl;
+    if (isRenewalUrl(url) || addon?.manifest?.id === 'com.primeflix.renovacao') return true;
+    // remove se for um addon de play conhecido OU se era um addon nosso instalado
+    if (shouldRemoveOnExpire(url)) return false;
+    if (urls.has(url) && !isRenewalUrl(url)) {
+      // era nosso instalado: remove so se for de play (catalogo nosso nao e play)
+      try {
+        const host = new URL(String(url)).host;
+        if (host === '7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club') return true;
+      } catch {}
+      return false;
+    }
+    return true;
+  });
   const removed = collection.addons.length - remaining.length;
   if (removed > 0) {
     await setAddonCollection(authKey, remaining);
@@ -203,6 +251,13 @@ export async function suspendSubscription(
 
   try {
     const removal = await removeSubscriptionAddons(subscription);
+    // Mantem (ou recoloca) o aviso de renovacao para a home nao ficar vazia.
+    try {
+      const authKey = subscriptionAuthKey(subscription);
+      if (authKey) await ensureRenewalAddon(authKey, subscription.email);
+    } catch (error) {
+      console.error('[renovacao] addon', subscription.email, error?.message || error);
+    }
     // Suspensao normal nao e erro; o motivo fica no historico pelo suspended_at.
     store.markSubscriptionSuspended(subscription.email, null, at);
     return { ok: true, removal, reason };

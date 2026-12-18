@@ -11,6 +11,9 @@ import { demoTrialState } from './trials.js';
 const ADDON_ID = 'com.primeflix.renovacao';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TRIAL_NOTICE_MS = 24 * 60 * 60 * 1000;
+const POSTER = `${config.publicUrl}/assets/logo-mark.svg`;
+const BACKGROUND = `${config.publicUrl}/assets/hero/background.webp`;
+const CATALOG_ID = 'primeflix-renovacao';
 
 function base64url(value) {
   return Buffer.from(value, 'utf8').toString('base64url');
@@ -53,17 +56,40 @@ export function renewalAddonUrl(email) {
   return `${config.publicUrl}/addon/renovar/${renewalToken(email)}/manifest.json`;
 }
 
+function renewalMeta(account) {
+  const vencido =
+    account.status === 'expired' ||
+    account.status === 'trial_expired' ||
+    account.status === 'suspended' ||
+    account.status === 'deleted';
+  const nome = vencido ? 'Renovar assinatura' : 'Renovar Prime Flix';
+  const descricao = vencido
+    ? 'Seu acesso ao Prime Flix terminou. Abra para renovar e voltar a assistir.'
+    : 'Seu acesso esta perto do fim. Abra para renovar e nao perder o acesso.';
+  return {
+    id: 'primeflix:renovar',
+    type: 'movie',
+    name: nome,
+    poster: POSTER,
+    background: BACKGROUND,
+    logo: POSTER,
+    description: descricao,
+    posterShape: 'square',
+    genres: ['Prime Flix']
+  };
+}
+
 export function renewalManifest() {
   return {
     id: ADDON_ID,
-    version: '1.0.0',
-    name: 'Prime Flix - Renovação',
-    description: 'Avisos de renovação da sua assinatura Prime Flix.',
+    version: '2.0.0',
+    name: 'Prime Flix - Renovacao',
+    description: 'Avisos e renovacao da sua assinatura Prime Flix.',
     logo: `${config.publicUrl}/assets/favicon.svg`,
-    resources: ['stream'],
+    resources: ['catalog', 'meta', 'stream'],
     types: ['movie', 'series'],
-    catalogs: [],
-    behaviorHints: { adult: false }
+    catalogs: [{ type: 'movie', id: CATALOG_ID, name: 'Renovar Prime Flix' }],
+    behaviorHints: { adult: false, configurable: false, configurationRequired: false }
   };
 }
 
@@ -137,24 +163,68 @@ export async function ensureRenewalAddon(authKey, email) {
   return { added: true, skipped: false, replaced: Boolean(existing) };
 }
 
+function renewalLink(email) {
+  return `${config.publicUrl}/renovar/${renewalToken(email)}`;
+}
+
+function streamEntry(name, title, description, email) {
+  return {
+    name,
+    title,
+    description,
+    externalUrl: renewalLink(email),
+    behaviorHints: { notWebReady: true }
+  };
+}
+
+function renewalVisible(account, now = Date.now()) {
+  if (!account) return false;
+  if (account.status === 'expired' || account.status === 'trial_expired' || account.status === 'suspended' || account.status === 'deleted') return true;
+  if (account.kind === 'trial') return true; // teste: sempre mostra o card para facilitar a assinatura
+  if (account.kind === 'subscription') {
+    return typeof account.daysLeft === 'number' && account.daysLeft <= RENEWAL_TOP_DAYS;
+  }
+  return true;
+}
+
 /**
- * O que aparece na lista de fontes quando o cliente abre um filme.
- * Sem aviso: lista vazia, sem poluir.
+ * Card que aparece na home do Stremio (catalogo proprio do addon).
+ * Assim, mesmo sem outros addons, o cliente ve onde renovar.
+ */
+export function renewalCatalog(email, now = Date.now()) {
+  if (!config.renewal.enabled) return { metas: [] };
+  const account = renewalAccount(email, now);
+  if (!renewalVisible(account, now)) return { metas: [] };
+  return { metas: [renewalMeta(account)] };
+}
+
+export function renewalMetaResponse(email, now = Date.now()) {
+  if (!config.renewal.enabled) return { meta: null };
+  const account = renewalAccount(email, now);
+  const meta = renewalMeta(account);
+  return {
+    meta: {
+      ...meta,
+      links: [{ name: 'Renovar agora', category: 'Prime Flix', url: renewalLink(email) }],
+      behaviorHints: { defaultVideoId: 'primeflix:renovar', hasScheduledVideos: false }
+    }
+  };
+}
+
+/**
+ * O que aparece quando o cliente abre um titulo.
+ * - Vencido/suspenso: mostra so a opcao de renovar (e como os addons de play
+ *   foram removidos, vira a unica opcao).
+ * - Ativo: nao polui a lista de fontes (os addons de play normais aparecem).
  */
 export function renewalStreams(email, now = Date.now()) {
   if (!config.renewal.enabled) return { streams: [] };
 
   const subscription = store.getSubscriptionByEmail(email);
   if (subscription) {
-    if (subscription.status === 'suspended' || subscription.status === 'expired') {
+    if (subscription.status === 'suspended' || subscription.status === 'expired' || subscription.expires_at <= now) {
       return {
-        streams: [
-          {
-            name: 'Prime Flix',
-            title: 'Seu acesso venceu. Renove para voltar a assistir.',
-            externalUrl: `${config.publicUrl}/renovar/${renewalToken(email)}`
-          }
-        ]
+        streams: [streamEntry('Prime Flix', 'Seu acesso venceu. Toque para renovar e voltar a assistir.', 'Renovacao da assinatura Prime Flix', email)]
       };
     }
 
@@ -165,36 +235,24 @@ export function renewalStreams(email, now = Date.now()) {
       daysLeft <= 0
         ? 'vence hoje'
         : daysLeft === 1
-          ? 'vence amanhã'
+          ? 'vence amanha'
           : `vence em ${daysLeft} dias`;
-
     return {
-      streams: [
-        {
-          name: 'Prime Flix',
-          title: `Seu plano ${when}. Clique para renovar e não perder o acesso.`,
-          externalUrl: `${config.publicUrl}/renovar/${renewalToken(email)}`
-        }
-      ]
+      streams: [streamEntry('Prime Flix', `Seu plano ${when}. Toque para renovar.`, 'Renovacao da assinatura Prime Flix', email)]
     };
   }
 
   const trial = store.getTrialByEmail(email);
-  if (!trial || trial.status === 'deleted') return { streams: [] };
+  if (!trial) return { streams: [] };
+  if (trial.status === 'deleted') return { streams: [] };
 
   // Modo conferencia do vencimento: antecipa o aviso sem alterar a data real.
   const demo = trial.status === 'active' ? demoTrialState(trial) : null;
   const remaining =
     demo?.state === 'expiring' ? 2 * 60 * 60 * 1000 : trial.expires_at - now;
-  if (demo?.state === 'expired' || trial.status === 'expired') {
+  if (demo?.state === 'expired' || trial.status === 'expired' || remaining <= 0) {
     return {
-      streams: [
-        {
-          name: 'Prime Flix',
-          title: 'Seu teste terminou. Assine para continuar assistindo.',
-          externalUrl: `${config.publicUrl}/renovar/${renewalToken(email)}`
-        }
-      ]
+      streams: [streamEntry('Prime Flix', 'Seu teste terminou. Toque para assinar e voltar a assistir.', 'Assinatura Prime Flix', email)]
     };
   }
 
@@ -202,13 +260,7 @@ export function renewalStreams(email, now = Date.now()) {
 
   const hours = Math.max(1, Math.ceil(remaining / (60 * 60 * 1000)));
   return {
-    streams: [
-      {
-        name: 'Prime Flix',
-        title: `Seu teste termina em ${hours}h. Assine para não perder o acesso.`,
-        externalUrl: `${config.publicUrl}/renovar/${renewalToken(email)}`
-      }
-    ]
+    streams: [streamEntry('Prime Flix', `Seu teste termina em ${hours}h. Toque para assinar.`, 'Assinatura Prime Flix', email)]
   };
 }
 

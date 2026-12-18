@@ -319,14 +319,16 @@ export async function planCollection(collection, email = '', planId = '', prefs 
  * dryRun: so mostra o que mudaria, sem escrever nada.
  */
 export async function reapplyAddonCollection({ dryRun = false, onProgress = null } = {}) {
-  const subscriptions = store
-    .listSubscriptions()
-    .filter((item) => item.status === 'active');
-  const trials = store.listTrials().filter((item) => item.status === 'active');
+  const subscriptions = store.listSubscriptions();
+  const trials = store.listTrials();
 
   const accounts = [
-    ...subscriptions.map((item) => ({ account: item, isTrial: false })),
-    ...trials.map((item) => ({ account: item, isTrial: true }))
+    ...subscriptions
+      .filter((item) => item.status === 'active' || item.status === 'suspended')
+      .map((item) => ({ account: item, isTrial: false })),
+    ...trials
+      .filter((item) => item.status === 'active' || item.status === 'expired')
+      .map((item) => ({ account: item, isTrial: true }))
   ];
 
   const report = {
@@ -351,6 +353,58 @@ export async function reapplyAddonCollection({ dryRun = false, onProgress = null
 
     try {
       const collection = await getAddonCollection(authKey);
+      const expired =
+        isTrial
+          ? subscription.status === 'expired'
+          : subscription.status === 'suspended' || subscription.expires_at <= Date.now();
+
+      // Conta vencida/suspensa: remove o que da play, mantem catalogos e garante aviso de renovacao.
+      if (expired) {
+        const keep = collection.addons.filter((addon) => {
+          const url = String(addon?.transportUrl || addon?.url || '');
+          if (url.startsWith(`${config.publicUrl}/addon/renovar/`)) return true;
+          if (addon?.manifest?.id === 'com.primeflix.renovacao') return true;
+          let host = '';
+          let pathname = '';
+          try { const u = new URL(url); host = u.host; pathname = u.pathname || ''; } catch { return true; }
+          if (host === 'fenixflix.fenixhub.online') return false;
+          if (host === 'torrentio.strem.fun') return false;
+          try {
+            const selfHost = new URL(config.publicUrl).host;
+            if (host === selfHost) {
+              if (pathname.startsWith('/addon/frost/')) return false;
+              if (pathname.startsWith('/addon/adult/')) return false;
+              if (pathname.startsWith('/addon/adult2/')) return false;
+            }
+          } catch {}
+          // catalogo de streaming fica
+          if (host === '7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club') return true;
+          return true; // addons de terceiros: nao mexe
+        });
+        const removedPlay = collection.addons.length - keep.length;
+        const renewalPending = renewalNeedsUpdate(keep, subscription.email);
+        if (removedPlay === 0 && !renewalPending) {
+          report.unchanged.push({ email: subscription.email, addons: collection.addons.length, expired: true });
+          continue;
+        }
+        if (!dryRun) {
+          if (removedPlay > 0) await setAddonCollection(authKey, keep);
+          await ensureRenewalAddon(authKey, subscription.email);
+        }
+        report.updated.push({
+          email: subscription.email,
+          trial: isTrial,
+          expired: true,
+          changed: removedPlay + (renewalPending ? 1 : 0),
+          removedPlay,
+          renewal: true,
+          order: (keep || []).map((a) => a?.manifest?.name || a?.transportName || 'sem nome')
+        });
+        if (onProgress) onProgress(report);
+        if (!dryRun) await sleep(1200);
+        continue;
+      }
+
       const plan = await planCollection(
         collection.addons,
         subscription.email,

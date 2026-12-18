@@ -113,6 +113,9 @@ ensureColumn('subscriptions', 'mp_preapproval_id', 'TEXT');
 ensureColumn('subscriptions', 'auto_renew', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('subscriptions', 'mp_status', 'TEXT');
 
+/* teste: carencia apos vencer (mostra renovacao) antes de apagar de vez */
+ensureColumn('trials', 'suspended_at', 'INTEGER');
+
 const stmts = {
   insertOrder: db.prepare(
     'INSERT INTO orders (id, plan_id, amount_cents, status, provider, email, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
@@ -149,13 +152,23 @@ const stmts = {
     "SELECT * FROM trials WHERE email_key = ? AND status = 'active' AND expires_at > ?"
   ),
   listTrials: db.prepare('SELECT * FROM trials ORDER BY created_at DESC'),
+  /* vencidos ha pouco: removem conteudo, mas mantem o aviso de renovacao */
+  listTrialsToSuspend: db.prepare(
+    "SELECT t.* FROM trials t WHERE t.status IN ('active', 'expired') AND t.expires_at <= ? AND t.suspended_at IS NULL " +
+      "AND NOT EXISTS (SELECT 1 FROM subscriptions s WHERE s.email_key = t.email_key) " +
+      'ORDER BY t.expires_at ASC'
+  ),
+  /* vencidos ha tempo demais sem virar assinatura: ai sim apaga tudo */
   listTrialsToDelete: db.prepare(
-    "SELECT t.* FROM trials t WHERE t.status IN ('active', 'expired') AND t.expires_at <= ? " +
+    "SELECT t.* FROM trials t WHERE t.status = 'expired' AND COALESCE(t.suspended_at, t.expires_at) <= ? " +
       "AND NOT EXISTS (SELECT 1 FROM subscriptions s WHERE s.email_key = t.email_key) " +
       'ORDER BY t.expires_at ASC'
   ),
   markTrialConverted: db.prepare(
     "UPDATE trials SET status = 'converted', converted_at = ? WHERE email_key = ? AND status IN ('active', 'expired')"
+  ),
+  markTrialSuspended: db.prepare(
+    "UPDATE trials SET status = 'expired', suspended_at = ?, last_error = NULL WHERE id = ? AND status IN ('active', 'expired') AND suspended_at IS NULL"
   ),
   markTrialDeleted: db.prepare(
     "UPDATE trials SET status = 'deleted', deleted_at = ?, last_error = NULL WHERE id = ?"
@@ -343,12 +356,20 @@ export function listTrials() {
   return stmts.listTrials.all();
 }
 
-export function listTrialsToDelete(now = Date.now()) {
-  return stmts.listTrialsToDelete.all(now);
+export function listTrialsToSuspend(now = Date.now()) {
+  return stmts.listTrialsToSuspend.all(now);
+}
+
+export function listTrialsToDelete(graceMs = 7 * 24 * 60 * 60 * 1000, now = Date.now()) {
+  return stmts.listTrialsToDelete.all(now - Math.max(0, Number(graceMs) || 0));
 }
 
 export function markTrialConverted(email) {
   stmts.markTrialConverted.run(Date.now(), String(email).trim().toLowerCase());
+}
+
+export function markTrialSuspended(id, at = Date.now()) {
+  return stmts.markTrialSuspended.run(at, id).changes > 0;
 }
 
 export function markTrialDeleted(id) {

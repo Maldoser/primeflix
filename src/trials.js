@@ -9,6 +9,7 @@ import {
 } from './stremio.js';
 import * as store from './db.js';
 import { findPlan } from './plans.js';
+import { ensureRenewalAddon } from './renewal.js';
 
 export class TrialError extends Error {
   constructor(message, code = 'trial_error') {
@@ -152,10 +153,104 @@ export async function deleteTrialNow(trial) {
   return { ok: false, ...result };
 }
 
+function shouldKeepWhenExpired(addon) {
+  const url = String(addon?.transportUrl || addon?.url || '');
+  // Aviso de renovacao: sempre fica.
+  if (url.startsWith(`${config.publicUrl}/addon/renovar/`)) return true;
+  if (addon?.manifest?.id === 'com.primeflix.renovacao') return true;
+
+  let host = '';
+  let pathname = '';
+  try {
+    const parsed = new URL(url);
+    host = parsed.host;
+    pathname = parsed.pathname || '';
+  } catch {
+    return true; // desconhecido: nao mexe
+  }
+
+  // Addons do Prime Flix que DAO PLAY (remover no vencimento):
+  // - conteudo (FenixFlix) / fontes (Torrentio) / TV Frost / +18
+  if (host === 'fenixflix.fenixhub.online') return false;
+  if (host === 'torrentio.strem.fun') return false;
+  if (host === config.publicUrl.replace(/^https?:\/\//, '') || host === new URL(config.publicUrl).host) {
+    if (pathname.startsWith('/addon/frost/')) return false;
+    if (pathname.startsWith('/addon/adult/')) return false;
+    if (pathname.startsWith('/addon/adult2/')) return false;
+  }
+
+  // Catalogos de streaming (vitrine) ficam: sem addon de play, o clique
+  // cai no aviso de renovacao.
+  if (host === '7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club') return true;
+
+  // Qualquer outro addon que nao e nosso: mantem.
+  return true;
+}
+
+/**
+ * Venceu o teste: tira os addons que dao play (fontes/TV/conteudo) e mantem
+ * os catalogos + o aviso de renovacao. Assim a pessoa ainda navega, mas ao
+ * abrir so ve a opcao de renovar. A conta fica assim por 7 dias; se nao
+ * virar assinatura, ai sim e apagada.
+ */
+export async function suspendTrial(trial) {
+  const authKey = decrypt(trial.auth_key_encrypted);
+  const result = { addonsCleared: false, renewalAdded: false, errors: [] };
+
+  try {
+    const collection = await getAddonCollection(authKey);
+    const keep = collection.addons.filter(shouldKeepWhenExpired);
+    await setAddonCollection(authKey, keep);
+    result.addonsCleared = true;
+  } catch (error) {
+    result.errors.push(`addons: ${error?.message || error}`);
+  }
+
+  try {
+    await ensureRenewalAddon(authKey, trial.email);
+    result.renewalAdded = true;
+  } catch (error) {
+    result.errors.push(`renovacao: ${error?.message || error}`);
+  }
+
+  // Mesmo que nao tenha conseguido limpar tudo, marca como suspenso para
+  // nao ficar em loop; o aviso de renovacao e o que importa para o cliente.
+  store.markTrialSuspended(trial.id, Date.now());
+  return result;
+}
+
+const TRIAL_DELETE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
+
 export async function cleanupExpiredTrials() {
-  const trials = store.listTrialsToDelete();
+  let handled = 0;
+
+  // 1) Venceu agora: remove conteudo e deixa so a renovacao.
+  const toSuspend = store.listTrialsToSuspend(Date.now());
+  for (const trial of toSuspend) {
+    if (store.getSubscriptionByEmail(trial.email)) {
+      store.markTrialConverted(trial.email);
+      console.log(`[teste] mantido como assinante: ${trial.email} (teste vencido, assinatura ativa)`);
+      continue;
+    }
+    try {
+      const result = await suspendTrial(trial);
+      handled += 1;
+      console.log(
+        `[teste] suspenso (renovacao visivel): ${trial.email} ` +
+        `(conteudo removido: ${result.addonsCleared}, aviso: ${result.renewalAdded})`
+      );
+      if (result.errors.length) {
+        console.error(`[teste] avisos ao suspender ${trial.email}: ${result.errors.join(' | ')}`);
+      }
+    } catch (error) {
+      store.markTrialDeleteFailed(trial.id, error?.message || 'erro');
+      console.error(`[teste] falha ao suspender ${trial.email}:`, error?.message || error);
+    }
+  }
+
+  // 2) Passou a carencia sem renovar: apaga tudo.
+  const trials = store.listTrialsToDelete(TRIAL_DELETE_GRACE_MS, Date.now());
   for (const trial of trials) {
-    // Quem virou assinante nunca perde a conta, mesmo que o teste ja tenha vencido.
     if (store.getSubscriptionByEmail(trial.email)) {
       store.markTrialConverted(trial.email);
       console.log(
@@ -166,9 +261,10 @@ export async function cleanupExpiredTrials() {
     try {
       const result = await deleteTrialNow(trial);
       if (result.ok) {
+        handled += 1;
         console.log(
-          `[teste] conta encerrada: ${trial.email} ` +
-          `(addons: ${result.addonsCleared}, exclusão: ${result.deletionRequested}, sessão: ${result.loggedOut})`
+          `[teste] conta encerrada apos carencia: ${trial.email} ` +
+          `(addons: ${result.addonsCleared}, exclusao: ${result.deletionRequested}, sessao: ${result.loggedOut})`
         );
       } else {
         console.error(
@@ -180,7 +276,7 @@ export async function cleanupExpiredTrials() {
       console.error(`[teste] falha ao encerrar ${trial.email}:`, error?.message || error);
     }
   }
-  return trials.length;
+  return handled;
 }
 
 export function publicTrial(trial) {
