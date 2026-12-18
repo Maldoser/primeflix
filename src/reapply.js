@@ -183,10 +183,15 @@ export function orderCollection(addons, email = '', planId = '') {
     if (!order.includes(key)) ordered.push(addon);
   }
 
-  const next = renewalGoesTop(email)
-    ? [...renewal, ...ordered, ...rest]
-    : [...ordered, ...rest, ...renewal];
-  const reordered = next.length === addons.length && next.some((a, i) => a !== addons[i]);
+  // So mantem o addon de renovacao quando o vencimento esta perto/ja venceu.
+  // Conta ativa no prazo nao mostra o card de renovacao.
+  const keepRenewal = renewal.length > 0 && renewalGoesTop(email);
+  const renewalItems = keepRenewal ? renewal : [];
+
+  const next = keepRenewal
+    ? [...renewalItems, ...ordered, ...rest]
+    : [...ordered, ...rest, ...renewalItems];
+  const reordered = next.length !== addons.length || next.some((a, i) => a !== addons[i]);
   return { addons: reordered ? next : addons, reordered };
 }
 
