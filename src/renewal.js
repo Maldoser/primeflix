@@ -112,12 +112,26 @@ export const RENEWAL_TOP_DAYS = 7;
 export function renewalShouldLead(email, now = Date.now()) {
   const key = String(email || '').trim().toLowerCase();
   if (!key) return false;
+
   const assinatura = store.getSubscriptionByEmail(key);
+  if (assinatura) {
+    if (assinatura.status === 'suspended' || assinatura.status === 'expired') return true;
+    const vencimento = assinatura.expires_at || 0;
+    if (!vencimento) return true;
+    return vencimento - now <= RENEWAL_TOP_DAYS * DAY_MS;
+  }
+
   const teste = store.getTrialByEmail(key);
-  const vencimento = assinatura?.expires_at || teste?.expires_at || 0;
-  if (!vencimento) return true;
-  if (assinatura?.status === 'suspended' || assinatura?.status === 'expired') return true;
-  return vencimento - now <= RENEWAL_TOP_DAYS * 24 * 60 * 60 * 1000;
+  if (teste) {
+    if (teste.status === 'expired' || teste.status === 'deleted') return true;
+    if (teste.status === 'converted') return false;
+    const demo = teste.status === 'active' ? demoTrialState(teste) : null;
+    if (demo?.state === 'expired' || demo?.state === 'expiring') return true;
+    // teste ativo dentro do prazo: nao sobe aviso (cliente ainda esta no periodo gratis)
+    return false;
+  }
+
+  return false;
 }
 
 /** O aviso precisa existir, apontar para o endereco atual e ter o nome novo. */
@@ -145,6 +159,15 @@ export async function ensureRenewalAddon(authKey, email) {
   const collection = await getAddonCollection(authKey);
   const existing = collection.addons.find(isRenewalAddon);
   const rest = collection.addons.filter((addon) => !isRenewalAddon(addon));
+
+  // Conta ativa e longe do vencimento: nao mostra o card de renovacao na home.
+  if (!renewalShouldLead(email)) {
+    if (existing) {
+      await setAddonCollection(authKey, rest);
+      return { added: false, removed: true, skipped: false };
+    }
+    return { added: false, skipped: false };
+  }
 
   if (!renewalNeedsUpdate(collection.addons, email)) {
     return { added: false, skipped: false };
@@ -180,11 +203,12 @@ function streamEntry(name, title, description, email) {
 function renewalVisible(account, now = Date.now()) {
   if (!account) return false;
   if (account.status === 'expired' || account.status === 'trial_expired' || account.status === 'suspended' || account.status === 'deleted') return true;
-  if (account.kind === 'trial') return true; // teste: sempre mostra o card para facilitar a assinatura
   if (account.kind === 'subscription') {
     return typeof account.daysLeft === 'number' && account.daysLeft <= RENEWAL_TOP_DAYS;
   }
-  return true;
+  // teste ativo no prazo: sem card de renovacao (so aparece depois que vencer)
+  if (account.kind === 'trial') return false;
+  return false;
 }
 
 /**
