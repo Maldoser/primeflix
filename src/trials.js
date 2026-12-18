@@ -3,6 +3,7 @@ import { config } from './config.js';
 import { encrypt, decrypt } from './crypto.js';
 import {
   register,
+  getAddonCollection,
   setAddonCollection,
   requestAccountDeletion,
   logout
